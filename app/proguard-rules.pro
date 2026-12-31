@@ -1,0 +1,3 @@
+-dontwarn com.google.re2j.**
+-dontwarn org.jspecify.annotations.**
+-keepattributes SourceFile,LineNumberTable

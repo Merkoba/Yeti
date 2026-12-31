@@ -1,0 +1,764 @@
+{
+ "now": 1798700000,
+ "top": [
+  9001,
+  9002,
+  9003,
+  9004,
+  9005,
+  9006,
+  9007,
+  9008,
+  9009,
+  9010
+ ],
+ "items": {
+  "9105": {
+   "id": 9105,
+   "type": "comment",
+   "by": "rolf_m",
+   "text": "The part about pen pressure is the bit I'd have skipped and regretted. Cheap fineliners have a break-in curve: the first ten metres of line are visibly darker.<p>I keep a scrap sheet taped to the bed and run a <i>warm-up spiral</i> before every plot.",
+   "time": 1798689560,
+   "parent": 9001,
+   "kids": [
+    9103,
+    9104
+   ]
+  },
+  "9103": {
+   "id": 9103,
+   "type": "comment",
+   "by": "inkwell",
+   "text": "That's a lovely trick. I do something similar, but I hide the spiral inside the Moon.<p>The code is embarrassingly small:<p><pre><code>def warmup(pen, turns=12):\n    for t in range(turns * 90):\n        a = math.radians(t * 4)\n        pen.line_to(cx + t * .02 * cos(a), cy + t * .02 * sin(a))</code></pre>",
+   "time": 1798690640,
+   "parent": 9105,
+   "kids": [
+    9100,
+    9102
+   ]
+  },
+  "9100": {
+   "id": 9100,
+   "type": "comment",
+   "by": "rolf_m",
+   "text": "Hiding it inside the Moon is the most plotter-person thing I've read all year.",
+   "time": 1798692080,
+   "parent": 9103,
+   "kids": []
+  },
+  "9102": {
+   "id": 9102,
+   "type": "comment",
+   "by": "quillfeather",
+   "text": "Does the Moon end up darker than intended? Or do you cancel it out in the shading pass?",
+   "time": 1798693520,
+   "parent": 9103,
+   "kids": [
+    9101
+   ]
+  },
+  "9101": {
+   "id": 9101,
+   "type": "comment",
+   "by": "inkwell",
+   "text": "It does, slightly. I decided that was a feature.",
+   "time": 1798694600,
+   "parent": 9102,
+   "kids": []
+  },
+  "9104": {
+   "id": 9104,
+   "type": "comment",
+   "by": "nadia_s",
+   "text": "&gt; Cheap fineliners have a break-in curve<p>So do expensive ones. I measured six brands with a flatbed scanner and the only one that stayed level was a ceramic tip.",
+   "time": 1798692800,
+   "parent": 9105,
+   "kids": []
+  },
+  "9108": {
+   "id": 9108,
+   "type": "comment",
+   "by": "starhopper",
+   "text": "If anyone wants the data behind this, the Yale Bright Star Catalogue is about 9,000 stars and fits in a tiny file: <a href=\"https://catalog.example.edu/bright-stars\">https://catalog.example.edu/bright-stars</a><p>Anything dimmer than magnitude 6.5 you can't see with the naked eye anyway, so it's exactly the right list for a wall chart.",
+   "time": 1798691360,
+   "parent": 9001,
+   "kids": [
+    9107
+   ]
+  },
+  "9107": {
+   "id": 9107,
+   "type": "comment",
+   "by": "deepfield",
+   "text": "Seconding this. The one gotcha is proper motion: positions are for the year 2000, and a few of the close stars have moved enough to notice at poster size.",
+   "time": 1798696040,
+   "parent": 9108,
+   "kids": [
+    9106
+   ]
+  },
+  "9106": {
+   "id": 9106,
+   "type": "comment",
+   "by": "starhopper",
+   "text": "Good point. Barnard's Star is the classic example, though it's too dim for the list.",
+   "time": 1798697840,
+   "parent": 9107,
+   "kids": []
+  },
+  "9112": {
+   "id": 9112,
+   "type": "comment",
+   "by": "gearhead84",
+   "text": "I serviced these machines when they were new. The belts perish, but the motors will outlive all of us.",
+   "time": 1798693160,
+   "parent": 9001,
+   "kids": [
+    9111
+   ]
+  },
+  "9111": {
+   "id": 9111,
+   "type": "comment",
+   "by": "inkwell",
+   "text": "Any tips for the pen-lift solenoid? Mine has started sticking when it's cold.",
+   "time": 1798694960,
+   "parent": 9112,
+   "kids": [
+    9110
+   ]
+  },
+  "9110": {
+   "id": 9110,
+   "type": "comment",
+   "by": "gearhead84",
+   "text": "A drop of sewing machine oil, and leave it powered for ten minutes before you start. Don't use anything with a strong solvent in it, the housing will craze.",
+   "time": 1798696760,
+   "parent": 9111,
+   "kids": [
+    9109
+   ]
+  },
+  "9109": {
+   "id": 9109,
+   "type": "comment",
+   "by": "inkwell",
+   "text": "Worked first time. Thank you!",
+   "time": 1798699280,
+   "parent": 9110,
+   "kids": []
+  },
+  "9115": {
+   "id": 9115,
+   "type": "comment",
+   "by": "skeptic_tank",
+   "text": "Pretty, but wouldn't a laser printer do this in four seconds?",
+   "time": 1798694240,
+   "parent": 9001,
+   "kids": [
+    9113,
+    9114
+   ]
+  },
+  "9113": {
+   "id": 9113,
+   "type": "comment",
+   "by": "mbrennan",
+   "text": "So would a photograph. The four hours are the point.",
+   "time": 1798695680,
+   "parent": 9115,
+   "kids": []
+  },
+  "9114": {
+   "id": 9114,
+   "type": "comment",
+   "by": "quillfeather",
+   "text": "A laser printer can't do metallic ink on black paper, which is where these really shine.",
+   "time": 1798696400,
+   "parent": 9115,
+   "kids": []
+  },
+  "9116": {
+   "id": 9116,
+   "type": "comment",
+   "by": "lowtide",
+   "text": "Tangent: watching a plotter is the best screen saver ever made. My kids will sit in front of ours for an hour.",
+   "time": 1798695320,
+   "parent": 9001,
+   "kids": []
+  },
+  "9001": {
+   "id": 9001,
+   "type": "story",
+   "title": "Show HN: I taught a 1984 plotter to draw the night sky",
+   "by": "inkwell",
+   "score": 412,
+   "time": 1798688840,
+   "descendants": 17,
+   "kids": [
+    9105,
+    9108,
+    9112,
+    9115,
+    9116
+   ],
+   "url": "https://plotterlab.example/night-sky"
+  },
+  "9002": {
+   "id": 9002,
+   "type": "story",
+   "title": "The quiet elegance of append-only logs",
+   "by": "mbrennan",
+   "score": 655,
+   "time": 1798674800,
+   "descendants": 340,
+   "kids": [],
+   "url": "https://notes.example.org/append-only"
+  },
+  "9003": {
+   "id": 9003,
+   "type": "story",
+   "title": "SQLite as a file format for scientific instruments",
+   "by": "kestrel",
+   "score": 288,
+   "time": 1798681280,
+   "descendants": 121,
+   "kids": [],
+   "url": "https://instruments.example.net/sqlite"
+  },
+  "9004": {
+   "id": 9004,
+   "type": "story",
+   "title": "Ask HN: What small tool changed how you work?",
+   "by": "tomasz_w",
+   "score": 231,
+   "time": 1798678400,
+   "descendants": 198,
+   "kids": [],
+   "text": "Not the big ones everyone knows. I mean the little script, the odd keyboard shortcut, the thing you'd miss within a day."
+  },
+  "9005": {
+   "id": 9005,
+   "type": "story",
+   "title": "A field guide to undersea cable repair ships",
+   "by": "harborlight",
+   "score": 179,
+   "time": 1798692800,
+   "descendants": 74,
+   "kids": [],
+   "url": "https://longreads.example.com/cable-ships"
+  },
+  "9006": {
+   "id": 9006,
+   "type": "story",
+   "title": "Writing a compiler backend in 900 lines",
+   "by": "zoe_k",
+   "score": 143,
+   "time": 1798685600,
+   "descendants": 66,
+   "kids": [],
+   "url": "https://tinycode.example.dev/backend"
+  },
+  "9007": {
+   "id": 9007,
+   "type": "story",
+   "title": "Why your fridge has an operating system, and why that's worse than you think",
+   "by": "gravel",
+   "score": 97,
+   "time": 1798695680,
+   "descendants": 82,
+   "kids": [],
+   "url": "https://appliance.example.com/fridge-os"
+  },
+  "9008": {
+   "id": 9008,
+   "type": "story",
+   "title": "Fonts that survive a photocopier",
+   "by": "serifina",
+   "score": 88,
+   "time": 1798667600,
+   "descendants": 29,
+   "kids": [],
+   "url": "https://typelab.example/photocopier"
+  },
+  "9009": {
+   "id": 9009,
+   "type": "story",
+   "title": "The 1911 map that found a lost river",
+   "by": "oldcartog",
+   "score": 64,
+   "time": 1798660400,
+   "descendants": 41,
+   "kids": [],
+   "url": "https://maps.example.org/lost-river"
+  },
+  "9010": {
+   "id": 9010,
+   "type": "story",
+   "title": "Debugging a race condition with an oscilloscope",
+   "by": "hanlonsrzr",
+   "score": 51,
+   "time": 1798694240,
+   "descendants": 18,
+   "kids": [],
+   "url": "https://probe.example.io/race"
+  },
+  "9300": {
+   "id": 9300,
+   "type": "comment",
+   "by": "lena_hr",
+   "text": "Northwind Instruments | Embedded Engineer | Lisbon or REMOTE (EU) | Full-time | €70k-€95k<p>We make weather buoys that have to survive five years at sea on one battery. You'd work on the firmware, mostly Rust with some C we'd like to retire.<p>Interview is two conversations and a paid day of work. Write to jobs at northwind.example",
+   "time": 1798634900,
+   "parent": 9200,
+   "kids": []
+  },
+  "9301": {
+   "id": 9301,
+   "type": "comment",
+   "by": "cto_hal",
+   "text": "Tidepool | Senior Backend Engineer (Go, Postgres) | Toronto | ONSITE | Visa sponsorship<p>Scheduling software for hospitals. Small team, no on-call roulette.",
+   "time": 1798634893,
+   "parent": 9200,
+   "kids": []
+  },
+  "9302": {
+   "id": 9302,
+   "type": "comment",
+   "by": "pixelpat",
+   "text": "Lantern | Product Designer | Remote (Americas) | Contract<p>Six-month project redesigning a reading app for people with low vision.",
+   "time": 1798634886,
+   "parent": 9200,
+   "kids": []
+  },
+  "9303": {
+   "id": 9303,
+   "type": "comment",
+   "by": "qh",
+   "text": "Quarry Labs | Interns, Compilers | Berlin | HYBRID<p>Summer internships on our open source query compiler. Rust or C++.",
+   "time": 1798634879,
+   "parent": 9200,
+   "kids": []
+  },
+  "9304": {
+   "id": 9304,
+   "type": "comment",
+   "by": "ops_mira",
+   "text": "Foldwise | Site Reliability Engineer | REMOTE (Worldwide) | Full-time<p>Kubernetes, Terraform, crypto payments infrastructure.",
+   "time": 1798634872,
+   "parent": 9200,
+   "kids": []
+  },
+  "9200": {
+   "id": 9200,
+   "type": "story",
+   "title": "Ask HN: Who is hiring? (December 2026)",
+   "by": "whoishiring",
+   "score": 310,
+   "time": 1798610000,
+   "descendants": 5,
+   "kids": [
+    9300,
+    9301,
+    9302,
+    9303,
+    9304
+   ],
+   "text": "Please state the location and include REMOTE if remote work is OK."
+  }
+ },
+ "trees": {
+  "9001": {
+   "id": 9001,
+   "author": "inkwell",
+   "created_at_i": 1798688840,
+   "text": null,
+   "title": "Show HN: I taught a 1984 plotter to draw the night sky",
+   "url": "https://plotterlab.example/night-sky",
+   "points": 412,
+   "parent_id": null,
+   "children": [
+    {
+     "id": 9105,
+     "author": "rolf_m",
+     "created_at_i": 1798689560,
+     "text": "The part about pen pressure is the bit I'd have skipped and regretted. Cheap fineliners have a break-in curve: the first ten metres of line are visibly darker.<p>I keep a scrap sheet taped to the bed and run a <i>warm-up spiral</i> before every plot.",
+     "title": null,
+     "url": null,
+     "points": null,
+     "parent_id": 9001,
+     "children": [
+      {
+       "id": 9103,
+       "author": "inkwell",
+       "created_at_i": 1798690640,
+       "text": "That's a lovely trick. I do something similar, but I hide the spiral inside the Moon.<p>The code is embarrassingly small:<p><pre><code>def warmup(pen, turns=12):\n    for t in range(turns * 90):\n        a = math.radians(t * 4)\n        pen.line_to(cx + t * .02 * cos(a), cy + t * .02 * sin(a))</code></pre>",
+       "title": null,
+       "url": null,
+       "points": null,
+       "parent_id": 9105,
+       "children": [
+        {
+         "id": 9100,
+         "author": "rolf_m",
+         "created_at_i": 1798692080,
+         "text": "Hiding it inside the Moon is the most plotter-person thing I've read all year.",
+         "title": null,
+         "url": null,
+         "points": null,
+         "parent_id": 9103,
+         "children": []
+        },
+        {
+         "id": 9102,
+         "author": "quillfeather",
+         "created_at_i": 1798693520,
+         "text": "Does the Moon end up darker than intended? Or do you cancel it out in the shading pass?",
+         "title": null,
+         "url": null,
+         "points": null,
+         "parent_id": 9103,
+         "children": [
+          {
+           "id": 9101,
+           "author": "inkwell",
+           "created_at_i": 1798694600,
+           "text": "It does, slightly. I decided that was a feature.",
+           "title": null,
+           "url": null,
+           "points": null,
+           "parent_id": 9102,
+           "children": []
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": 9104,
+       "author": "nadia_s",
+       "created_at_i": 1798692800,
+       "text": "&gt; Cheap fineliners have a break-in curve<p>So do expensive ones. I measured six brands with a flatbed scanner and the only one that stayed level was a ceramic tip.",
+       "title": null,
+       "url": null,
+       "points": null,
+       "parent_id": 9105,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": 9108,
+     "author": "starhopper",
+     "created_at_i": 1798691360,
+     "text": "If anyone wants the data behind this, the Yale Bright Star Catalogue is about 9,000 stars and fits in a tiny file: <a href=\"https://catalog.example.edu/bright-stars\">https://catalog.example.edu/bright-stars</a><p>Anything dimmer than magnitude 6.5 you can't see with the naked eye anyway, so it's exactly the right list for a wall chart.",
+     "title": null,
+     "url": null,
+     "points": null,
+     "parent_id": 9001,
+     "children": [
+      {
+       "id": 9107,
+       "author": "deepfield",
+       "created_at_i": 1798696040,
+       "text": "Seconding this. The one gotcha is proper motion: positions are for the year 2000, and a few of the close stars have moved enough to notice at poster size.",
+       "title": null,
+       "url": null,
+       "points": null,
+       "parent_id": 9108,
+       "children": [
+        {
+         "id": 9106,
+         "author": "starhopper",
+         "created_at_i": 1798697840,
+         "text": "Good point. Barnard's Star is the classic example, though it's too dim for the list.",
+         "title": null,
+         "url": null,
+         "points": null,
+         "parent_id": 9107,
+         "children": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": 9112,
+     "author": "gearhead84",
+     "created_at_i": 1798693160,
+     "text": "I serviced these machines when they were new. The belts perish, but the motors will outlive all of us.",
+     "title": null,
+     "url": null,
+     "points": null,
+     "parent_id": 9001,
+     "children": [
+      {
+       "id": 9111,
+       "author": "inkwell",
+       "created_at_i": 1798694960,
+       "text": "Any tips for the pen-lift solenoid? Mine has started sticking when it's cold.",
+       "title": null,
+       "url": null,
+       "points": null,
+       "parent_id": 9112,
+       "children": [
+        {
+         "id": 9110,
+         "author": "gearhead84",
+         "created_at_i": 1798696760,
+         "text": "A drop of sewing machine oil, and leave it powered for ten minutes before you start. Don't use anything with a strong solvent in it, the housing will craze.",
+         "title": null,
+         "url": null,
+         "points": null,
+         "parent_id": 9111,
+         "children": [
+          {
+           "id": 9109,
+           "author": "inkwell",
+           "created_at_i": 1798699280,
+           "text": "Worked first time. Thank you!",
+           "title": null,
+           "url": null,
+           "points": null,
+           "parent_id": 9110,
+           "children": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": 9115,
+     "author": "skeptic_tank",
+     "created_at_i": 1798694240,
+     "text": "Pretty, but wouldn't a laser printer do this in four seconds?",
+     "title": null,
+     "url": null,
+     "points": null,
+     "parent_id": 9001,
+     "children": [
+      {
+       "id": 9113,
+       "author": "mbrennan",
+       "created_at_i": 1798695680,
+       "text": "So would a photograph. The four hours are the point.",
+       "title": null,
+       "url": null,
+       "points": null,
+       "parent_id": 9115,
+       "children": []
+      },
+      {
+       "id": 9114,
+       "author": "quillfeather",
+       "created_at_i": 1798696400,
+       "text": "A laser printer can't do metallic ink on black paper, which is where these really shine.",
+       "title": null,
+       "url": null,
+       "points": null,
+       "parent_id": 9115,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": 9116,
+     "author": "lowtide",
+     "created_at_i": 1798695320,
+     "text": "Tangent: watching a plotter is the best screen saver ever made. My kids will sit in front of ours for an hour.",
+     "title": null,
+     "url": null,
+     "points": null,
+     "parent_id": 9001,
+     "children": []
+    }
+   ]
+  },
+  "9200": {
+   "id": 9200,
+   "author": "whoishiring",
+   "created_at_i": 1798610000,
+   "text": "Please state the location and include REMOTE if remote work is OK.",
+   "title": "Ask HN: Who is hiring? (December 2026)",
+   "url": null,
+   "points": 310,
+   "parent_id": null,
+   "children": [
+    {
+     "id": 9300,
+     "author": "lena_hr",
+     "created_at_i": 1798634900,
+     "text": "Northwind Instruments | Embedded Engineer | Lisbon or REMOTE (EU) | Full-time | €70k-€95k<p>We make weather buoys that have to survive five years at sea on one battery. You'd work on the firmware, mostly Rust with some C we'd like to retire.<p>Interview is two conversations and a paid day of work. Write to jobs at northwind.example",
+     "title": null,
+     "url": null,
+     "points": null,
+     "parent_id": 9200,
+     "children": []
+    },
+    {
+     "id": 9301,
+     "author": "cto_hal",
+     "created_at_i": 1798634893,
+     "text": "Tidepool | Senior Backend Engineer (Go, Postgres) | Toronto | ONSITE | Visa sponsorship<p>Scheduling software for hospitals. Small team, no on-call roulette.",
+     "title": null,
+     "url": null,
+     "points": null,
+     "parent_id": 9200,
+     "children": []
+    },
+    {
+     "id": 9302,
+     "author": "pixelpat",
+     "created_at_i": 1798634886,
+     "text": "Lantern | Product Designer | Remote (Americas) | Contract<p>Six-month project redesigning a reading app for people with low vision.",
+     "title": null,
+     "url": null,
+     "points": null,
+     "parent_id": 9200,
+     "children": []
+    },
+    {
+     "id": 9303,
+     "author": "qh",
+     "created_at_i": 1798634879,
+     "text": "Quarry Labs | Interns, Compilers | Berlin | HYBRID<p>Summer internships on our open source query compiler. Rust or C++.",
+     "title": null,
+     "url": null,
+     "points": null,
+     "parent_id": 9200,
+     "children": []
+    },
+    {
+     "id": 9304,
+     "author": "ops_mira",
+     "created_at_i": 1798634872,
+     "text": "Foldwise | Site Reliability Engineer | REMOTE (Worldwide) | Full-time<p>Kubernetes, Terraform, crypto payments infrastructure.",
+     "title": null,
+     "url": null,
+     "points": null,
+     "parent_id": 9200,
+     "children": []
+    }
+   ]
+  }
+ },
+ "hits": [
+  {
+   "objectID": "9001",
+   "title": "Show HN: I taught a 1984 plotter to draw the night sky",
+   "url": "https://plotterlab.example/night-sky",
+   "author": "inkwell",
+   "points": 412,
+   "num_comments": 17,
+   "created_at_i": 1798688840
+  },
+  {
+   "objectID": "9002",
+   "title": "The quiet elegance of append-only logs",
+   "url": "https://notes.example.org/append-only",
+   "author": "mbrennan",
+   "points": 655,
+   "num_comments": 340,
+   "created_at_i": 1798674800
+  },
+  {
+   "objectID": "9003",
+   "title": "SQLite as a file format for scientific instruments",
+   "url": "https://instruments.example.net/sqlite",
+   "author": "kestrel",
+   "points": 288,
+   "num_comments": 121,
+   "created_at_i": 1798681280
+  },
+  {
+   "objectID": "9004",
+   "title": "Ask HN: What small tool changed how you work?",
+   "url": null,
+   "author": "tomasz_w",
+   "points": 231,
+   "num_comments": 198,
+   "created_at_i": 1798678400
+  },
+  {
+   "objectID": "9005",
+   "title": "A field guide to undersea cable repair ships",
+   "url": "https://longreads.example.com/cable-ships",
+   "author": "harborlight",
+   "points": 179,
+   "num_comments": 74,
+   "created_at_i": 1798692800
+  },
+  {
+   "objectID": "9006",
+   "title": "Writing a compiler backend in 900 lines",
+   "url": "https://tinycode.example.dev/backend",
+   "author": "zoe_k",
+   "points": 143,
+   "num_comments": 66,
+   "created_at_i": 1798685600
+  },
+  {
+   "objectID": "9007",
+   "title": "Why your fridge has an operating system, and why that's worse than you think",
+   "url": "https://appliance.example.com/fridge-os",
+   "author": "gravel",
+   "points": 97,
+   "num_comments": 82,
+   "created_at_i": 1798695680
+  },
+  {
+   "objectID": "9008",
+   "title": "Fonts that survive a photocopier",
+   "url": "https://typelab.example/photocopier",
+   "author": "serifina",
+   "points": 88,
+   "num_comments": 29,
+   "created_at_i": 1798667600
+  },
+  {
+   "objectID": "9009",
+   "title": "The 1911 map that found a lost river",
+   "url": "https://maps.example.org/lost-river",
+   "author": "oldcartog",
+   "points": 64,
+   "num_comments": 41,
+   "created_at_i": 1798660400
+  },
+  {
+   "objectID": "9010",
+   "title": "Debugging a race condition with an oscilloscope",
+   "url": "https://probe.example.io/race",
+   "author": "hanlonsrzr",
+   "points": 51,
+   "num_comments": 18,
+   "created_at_i": 1798694240
+  }
+ ],
+ "hiring": [
+  {
+   "objectID": "9200",
+   "title": "Ask HN: Who is hiring? (December 2026)",
+   "author": "whoishiring",
+   "points": 310,
+   "num_comments": 5,
+   "created_at_i": 1798610000
+  },
+  {
+   "objectID": "9199",
+   "title": "Ask HN: Who wants to be hired? (December 2026)",
+   "author": "whoishiring",
+   "points": 90,
+   "num_comments": 3,
+   "created_at_i": 1798609999
+  },
+  {
+   "objectID": "8200",
+   "title": "Ask HN: Who is hiring? (November 2026)",
+   "author": "whoishiring",
+   "points": 400,
+   "num_comments": 300,
+   "created_at_i": 1796000000
+  }
+ ]
+}

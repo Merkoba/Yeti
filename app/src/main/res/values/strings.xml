@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Yeti</string>
+    <string name="app_description">Orange Reddit</string>
+    <string name="share_label">Find on Hacker News</string>
+</resources>

@@ -1,0 +1,89 @@
+package app.yeti.data
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Story(
+    val id: Long,
+    val title: String,
+    val url: String? = null,
+    val by: String = "",
+    val time: Long = 0,
+    val points: Int = 0,
+    val comments: Int = 0,
+    val text: String? = null,
+) {
+    val host: String? get() = url?.let(::hostOf)
+
+    /** Points per hour, softened so a two-minute-old story can't top the chart on one vote. */
+    fun velocity(now: Long): Double = points / ((now - time).coerceAtLeast(0) / 3600.0 + 1.5)
+}
+
+/**
+ * Comments are kept as a flat, pre-order list. [size] is the number of descendants, so skipping a
+ * collapsed branch is just `i += size + 1`.
+ */
+@Serializable
+data class Comment(
+    val id: Long,
+    val by: String?,
+    val time: Long,
+    val html: String,
+    val parent: Long,
+    val depth: Int,
+    val size: Int,
+)
+
+@Serializable
+data class Discussion(val story: Story, val comments: List<Comment>, val fetchedAt: Long)
+
+/** Someone's comment found through search. */
+@Serializable
+data class CommentHit(val id: Long, val by: String, val time: Long, val html: String, val storyTitle: String)
+
+/** What Yeti remembers about a story you've touched. */
+data class Memory(
+    val story: Story,
+    val readAt: Long = 0,
+    val savedAt: Long = 0,
+    val hidden: Boolean = false,
+    /** Comments with a higher id than this arrived after your previous visit. HN ids only go up. */
+    val baseId: Long = 0,
+    val maxId: Long = 0,
+    val visitedAt: Long = 0,
+    val seenCount: Int = -1,
+    val commentPos: Long = 0,
+    val articlePos: Int = 0,
+)
+
+enum class Feed(val label: String, val blurb: String) {
+    Top("Top", "The front page"),
+    Rising("Rising", "Fastest climbers of the last eight hours"),
+    Missed("Missed", "The best of what you haven't read"),
+    Best("Best", "Highest voted recently"),
+    Ask("Ask", "Questions for the community"),
+    Show("Show", "Things people made"),
+    Jobs("Jobs", "Openings at YC companies"),
+    Hiring("Hiring", "The monthly threads, as a job board"),
+    New("New", "Straight from the firehose"),
+    Comments("Comments", "The latest remarks, from everywhere"),
+    Archive("Archive", "Any day in Hacker News history"),
+}
+
+enum class Span(val label: String, val seconds: Long) {
+    Away("Since last time", 0),
+    Day("Day", 86_400),
+    Week("Week", 7 * 86_400),
+    Month("Month", 30 * 86_400),
+    Year("Year", 365 * 86_400),
+}
+
+private val hostPattern = Regex("""^\s*https?://(?:[^/@?#]*@)?([^/:?#\s]+)""", RegexOption.IGNORE_CASE)
+
+fun hostOf(url: String): String? = hostPattern.find(url)?.groupValues?.get(1)?.lowercase()?.removePrefix("www.")
+
+/** The item id if [text] is a Hacker News item link. */
+fun hnItemId(text: String): Long? =
+    Regex("""news\.ycombinator\.com/(?:item|reply)\?(?:[^\s]*&)?id=(\d+)""").find(text)?.groupValues?.get(1)?.toLongOrNull()
+
+fun now(): Long = System.currentTimeMillis() / 1000

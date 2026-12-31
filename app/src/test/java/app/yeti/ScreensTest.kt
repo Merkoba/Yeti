@@ -1,0 +1,132 @@
+package app.yeti
+
+import android.app.Application
+import android.view.KeyEvent
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import app.yeti.data.*
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Drives the real app against [FakeHn] and leaves pictures of it in app/build/screens. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")
+class ScreensTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val hn = FakeHn()
+    private lateinit var scenario: ActivityScenario<MainActivity>
+    private val app get() = ApplicationProvider.getApplicationContext<Application>() as YetiApp
+
+    @Before fun open() {
+        app.makeRepo = { hn.repo(app) }
+    }
+    @After fun close() { scenario.close(); hn.server.shutdown() }
+
+    private fun launch() { scenario = ActivityScenario.launch(MainActivity::class.java); see("append-only") }
+    private fun see(text: String) = try {
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    } catch (e: ComposeTimeoutException) { shot("failed"); throw AssertionError("never saw \"$text\"; last requests: ${hn.asked.takeLast(4)}", e) }
+    private fun shot(name: String) { rule.waitForIdle(); rule.onAllNodes(isRoot()).onLast().captureRoboImage("build/screens/$name.png") }
+    private fun tap(text: String) = rule.onAllNodes(hasText(text, substring = true) and hasClickAction()).onFirst().performClick()
+    private fun press(label: String) = rule.onNodeWithContentDescription(label).performClick()
+
+    @Test fun readingAStoryFromListToDiscussion() {
+        launch(); shot("1-stories")
+        tap("1984 plotter"); see("banana box"); shot("2-article")
+        rule.onNode(hasText("Discussion") and hasClickAction()).performClick()
+        see("pen pressure"); shot("3-discussion")
+
+        press("Next"); press("Next"); rule.waitForIdle()
+        see("2/5")
+        rule.onNodeWithText("threads  2/5").performClick(); rule.waitForIdle(); shot("4-lenses")
+        rule.onNode(hasText("Links") and hasClickAction()).performClick()
+        see("links  1/1")
+
+        press("Copy thread link"); see("Thread link copied")
+        val clip = app.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!.getItemAt(0).text
+        assertEquals("https://news.ycombinator.com/item?id=9001", clip.toString())
+
+        press("Back"); see("append-only")
+    }
+
+    @Test fun collapsingHidesRepliesAndCountsThem() {
+        launch()
+        rule.onNodeWithContentDescription("17 comments").performClick(); see("pen pressure")
+        tapComment("rolf_m"); see("+5"); shot("5-collapsed")
+        rule.onAllNodes(hasText("That's a lovely trick", substring = true)).assertCountEquals(0)
+    }
+
+    private fun tapComment(by: String) = rule.onAllNodes(hasClickAction() and hasAnyDescendant(hasText(by))).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+
+    @Test fun listsNeverRefreshOnTheirOwn() {
+        launch()
+        val before = hn.asked.size
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        rule.onNodeWithText("Library").performClick(); rule.onNodeWithText("Stories").performClick(); rule.waitForIdle()
+        rule.onNode(hasText("Show") and hasClickAction()).performClick(); rule.waitForIdle()
+        see("append-only")
+        val afterShow = hn.asked.size
+        assertTrue(afterShow > before)
+        rule.onNode(hasText("Top") and hasClickAction()).performClick(); see("append-only")
+        assertEquals("coming back to a loaded list costs nothing", afterShow, hn.asked.size)
+        rule.onAllNodes(hasClickAction() and hasContentDescription("Refresh")).onFirst().performClick()
+        rule.waitUntil(5000) { hn.asked.size > afterShow }
+    }
+
+    @Test fun hiringBoard() {
+        launch()
+        rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText("Hiring"))
+        rule.onNode(hasText("Hiring") and hasClickAction()).performClick(); see("Northwind")
+        rule.onNode(hasSetTextAction()).performTextInput("rust")
+        see("2 of 5 posts")
+        rule.onAllNodes(hasText("Northwind", substring = true)).onFirst().performClick(); see("weather buoys"); shot("6-hiring")
+    }
+
+    @Test fun searchPeekLibraryAndSettings() {
+        launch()
+        rule.onNodeWithText("A field guide to undersea cable repair ships").performTouchInput { longClick() }
+        see("Read the article"); shot("7-peek")
+        rule.onNodeWithText("Save").performClick(); see("Saved for offline too")
+        rule.onNodeWithText("Search").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("plotter"); rule.onNode(hasSetTextAction()).performImeAction()
+        see("1984 plotter"); shot("8-search")
+        assertTrue(hn.asked.any { it.startsWith("/a/search_by_date?query=plotter") })
+        rule.onNodeWithText("Library").performClick(); see("undersea"); shot("9-library")
+        rule.onNodeWithText("Settings").performClick(); see("Text size"); shot("10-settings")
+        rule.onNodeWithText("Hyperlegible").performClick(); rule.onNodeWithText("Dusk").performClick()
+        assertEquals(Face.Hyperlegible to Shade.Dusk, app.repo.prefs.value.let { it.face to it.shade })
+        rule.onNodeWithContentDescription("The yeti, asleep").performScrollTo().performClick(); shot("11-yeti")
+    }
+
+    @Test fun volumeKeysStepAndOutagesAreExplained() {
+        launch()
+        rule.onNodeWithContentDescription("17 comments").performClick(); see("pen pressure")
+        scenario.onActivity { assertTrue(it.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_DOWN))) }
+        see("1/5")
+        press("Back"); see("append-only")
+        hn.down = true
+        rule.onNode(hasText("Best") and hasClickAction()).performClick(); see("Try again"); shot("12-outage")
+    }
+
+    @Test fun replying() {
+        hn.cookie = "user=ada&x"
+        launch()
+        rule.onNodeWithContentDescription("17 comments").performClick(); see("pen pressure")
+        rule.onAllNodes(hasClickAction() and hasAnyDescendant(hasText("rolf_m"))).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
+        see("Upvote"); rule.onNodeWithText("Reply").performClick()
+        see("Quote it"); rule.onNodeWithText("Quote it").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("Same here."); shot("13-reply")
+        rule.onNodeWithText("Post").performClick(); see("Posted")
+        assertTrue(hn.posted.single().contains("Same%20here."))
+    }
+}

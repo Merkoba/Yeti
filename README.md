@@ -1,0 +1,152 @@
+<img src="docs/yeti.svg" width="150" align="right" alt="The yeti">
+
+# Yeti
+
+A dark, comfortable Hacker News reader for Android phones.
+
+The Y is for Y Combinator. The rest is for the yeti, who lives in the empty screens and is mostly harmless.
+
+A story is one thing with two pages: the article and its discussion. Swipe between them. There are no ads, no tracking and no background activity. Nothing refreshes unless you ask.
+
+![Stories, an article, a discussion and the hiring board, with sample content](docs/screens.png)
+
+## Features
+
+### Browse
+
+- Every section of the site: **Top**, **New**, **Best**, **Ask**, **Show**, **Jobs** and **Comments**
+- **Rising** shows the fastest climbers of the last eight hours
+- **Missed** shows the best of what you haven't read, since last time or over a day, week, month or year
+- **Archive** opens the top stories of any day since 2007
+- An orange bar beside a story shows how fast it is climbing, and a purple **+12** counts comments added since you read it
+
+### Read
+
+- **Reader view** turns articles into clean text. The original page is one tap away
+- Literata, Figtree, Atkinson Hyperlegible or your system font, with size, line spacing and margins
+- Three dark shades: Dusk, Night and Black
+- Yeti remembers where you stopped, in the article and in the discussion
+- **Take offline** packs 30 articles and their discussions. Saved stories are kept offline too
+
+### Follow a discussion
+
+- The **stepper** jumps between threads. Tap its label to step through new comments, the author's replies, links or a word instead
+- The **map** on the right edge shows the whole thread, with matches in orange and new comments in purple. Drag it to travel
+- **Top comments only** folds every thread to its first comment
+- Copy the thread's link with one tap, or the whole thread as text from the menu
+
+### Hiring
+
+The monthly **Who is hiring?**, **Who wants to be hired?** and **Freelancer?** threads, as a job board. Step through the months, star posts, and filter them:
+
+| Filter | Finds posts with |
+|---|---|
+| `rust remote` | Both words |
+| `rust/go` | Either word |
+| `-crypto` | No mention of it |
+| `"site reliability"` | That exact phrase |
+
+### Search
+
+Newest first, always. Stories or comments, over any time span.
+
+| Search | What it does |
+|---|---|
+| `by:pg` | Posts by one person |
+| `site:lwn.net` | Stories from one website |
+| `#8863` | Opens that item |
+| A pasted link | Every time it was discussed |
+
+You can also share a link to Yeti from another app to find its discussions.
+
+### Post
+
+Log in to vote, comment and submit. You log in on Hacker News's own page, so Yeti never sees your password. Unfinished replies are kept as drafts.
+
+## Gestures
+
+| Gesture | Action |
+|---|---|
+| Tap a title | Open the article |
+| Tap a comment count | Open the discussion |
+| Hold a story | Preview its top comments |
+| Swipe a story right | Save |
+| Swipe a story left | Hide |
+| Tap a comment | Fold or unfold it |
+| Tap the line beside a reply | Fold the comment that line belongs to |
+| Hold a comment | Vote, reply, copy, go to its parent |
+| Volume keys | Turn pages in an article, step in a discussion |
+
+## Good to know
+
+- Hacker News has no official way to post from apps. Yeti uses the website's own forms, so a change to the site can break voting and posting until Yeti is updated.
+- Some sites block readers or need JavaScript. Yeti offers the original page instead.
+- An opened discussion stays as it was until you refresh it, unless the list already shows newer comments.
+- To open Hacker News links in Yeti, allow it under **Open by default** in Android's settings for the app.
+
+## Requirements
+
+Android 8.0 or newer.
+
+## Build
+
+You need JDK 17 or newer and the Android SDK with platform 36.
+
+1. Create `local.properties` in the project root with the path to your SDK:
+
+   ```properties
+   sdk.dir=/path/to/android-sdk
+   ```
+
+2. Build and install a debug version on a connected phone:
+
+   ```sh
+   ./gradlew :app:installDebug
+   ```
+
+### Tests
+
+```sh
+./gradlew :app:testDebugUnitTest
+```
+
+They run against a small fake Hacker News, so they need no account or connection. `ScreensTest` leaves pictures of the app in `app/build/screens`. To also check the real services:
+
+```sh
+LIVE=1 ./gradlew :app:testDebugUnitTest --tests '*LiveTest'
+```
+
+### Release builds
+
+```sh
+./gradlew :app:assembleRelease
+```
+
+The APK is written to `app/build/outputs/apk/release/`. It is signed with a debug key unless these two files are in the project root:
+
+- `yeti.keystore`: a keystore containing a key with the alias `yeti`
+- `keystore.properties`: one line, `password=...`, used for both the keystore and the key
+
+Git ignores both. The originals are in the `yeti` folder of the private `madprops/keys` repository. Android only installs an update signed with the same key as the installed app.
+
+## How it's made
+
+Yeti is written in Kotlin with Jetpack Compose. It uses OkHttp for the network, jsoup to read HTML, and Coil for pictures. Stories come from the official Hacker News API, and searches and whole threads from Algolia's.
+
+| File | What it does |
+|---|---|
+| `data/Api.kt` | Talks to both APIs and puts replies in Hacker News's order |
+| `data/Reader.kt` | Finds the article in a page and splits HTML into readable blocks |
+| `data/Hiring.kt` | Reads job posts and filters them |
+| `data/Account.kt` | Voting, replying and submitting |
+| `data/Store.kt`, `data/Repo.kt` | What you've read and saved, and the offline copies |
+| `ui/StoryScreen.kt` | The two pages of a story |
+| `ui/Talk.kt` | Discussions, the stepper and the map |
+| `ui/Feed.kt`, `ui/HiringPage.kt`, `ui/SearchPage.kt`, `ui/Library.kt` | The other screens |
+| `ui/Mascot.kt` | The yeti. Poke him |
+
+The bundled fonts are under the [SIL Open Font License](docs/fonts).
+
+## License
+
+Yeti is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3, as published by the Free Software Foundation. It comes with no warranty. See [LICENSE](LICENSE) for the full text.
