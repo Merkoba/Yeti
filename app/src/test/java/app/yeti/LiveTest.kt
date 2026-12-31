@@ -46,4 +46,12 @@ class LiveTest {
         }
         assertTrue(threads.count { Board.Hiring.matches(it.title) } > 50)
     }
+
+    @Test fun readerHandlesRealPages() = runBlocking {
+        for (url in listOf("https://nodejs.org/en/blog/announcements/v20-release-announce", "https://commons.wikimedia.org/wiki/Commons:Welcome")) {
+            val a = Reader(http).fetch(url)
+            println("${a.title}: ${a.words} words, ${a.blocks.groupingBy { it::class.simpleName }.eachCount()}"); a.blocks.take(6).forEach { println("  ${it.toString().take(150)}") }
+            assertTrue(url, a.words > 200)
+        }
+    }
 }

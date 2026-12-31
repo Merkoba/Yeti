@@ -35,7 +35,7 @@ fun LibraryPage(nav: Nav) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
             Pill("Saved", !history) { history = false }
-            Pill("History", history) { history = true }
+            Pill("Read", history) { history = true }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (!history) item(key = "pack") {

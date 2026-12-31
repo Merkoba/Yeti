@@ -86,6 +86,12 @@ class LogicTest {
         assertTrue(a.blocks.filterIsInstance<Block.Code>().single().text.lines().size == 4)
     }
 
+    @Test fun articleLinksPointAtTheirOwnSite() {
+        val text = "Long enough to count as an article, with commas, clauses, and so on. ".repeat(6)
+        val a = Reader.extract(Jsoup.parse("<title>Site - A headline to remember</title><article><h1>A headline to remember</h1><p>$text<a href='/b'>next</a> <a href='#top'>up</a></p></article>", "https://x.example/a"), "https://x.example/a")
+        assertTrue(a.blocks.toString(), a.blocks.size == 1 && "https://x.example/b" in a.blocks.toString() && "#top" !in a.blocks.toString())
+    }
+
     @Test fun readerRefusesPagesWithNoText() {
         assertThrows(NotReadable::class.java) { Reader.extract(Jsoup.parse("<div id=app></div><p>Enable JavaScript</p>"), "https://x.example") }
     }

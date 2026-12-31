@@ -25,6 +25,7 @@ A story is one thing with two pages: the article and its discussion. Swipe betwe
 - **Reader view** turns articles into clean text. The original page is one tap away
 - Literata, Figtree, Atkinson Hyperlegible or your system font, with size, line spacing and margins
 - Three dark shades: Dusk, Night and Black
+- Stories you open are dimmed in the lists and collected under **Library > Read**, so you can find them again
 - Yeti remembers where you stopped, in the article and in the discussion
 - **Take offline** packs 30 articles and their discussions. Saved stories are kept offline too
 

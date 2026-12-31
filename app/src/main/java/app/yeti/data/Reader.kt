@@ -75,6 +75,9 @@ class Reader(private val http: OkHttpClient) {
             val title = meta("og:title", "twitter:title") ?: doc.title()
             val byline = meta("author", "article:author").orEmpty().takeUnless { "://" in it }.orEmpty()
 
+            // Links have to survive outside the page. Jumps within it have nowhere to go.
+            doc.select("a[href]").forEach { a -> if (a.attr("href").startsWith("#")) a.removeAttr("href") else a.attr("href", a.absUrl("href")) }
+
             // Lazy-loaded pictures often keep the real one inside <noscript>.
             doc.select("noscript").forEach { n ->
                 val inner = Jsoup.parseBodyFragment(n.html().ifBlank { n.data() }, doc.baseUri())
@@ -137,7 +140,7 @@ class Reader(private val http: OkHttpClient) {
         private fun sameTitle(a: String, b: String): Boolean {
             fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
             val x = norm(a); val y = norm(b)
-            return x.isNotEmpty() && (y.startsWith(x) || x.startsWith(y) && y.isNotEmpty())
+            return x.isNotEmpty() && y.isNotEmpty() && (x == y || x.length > 12 && x in y || y.length > 12 && y in x)
         }
 
         /** HN comments: loose text and <p>s, with "> " as the unofficial way to quote. */

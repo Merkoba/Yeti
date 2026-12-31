@@ -56,6 +56,7 @@ class ScreensTest {
         assertEquals("https://news.ycombinator.com/item?id=9001", clip.toString())
 
         press("Back"); see("append-only")
+        rule.onNodeWithText("Library").performClick(); rule.onNodeWithText("Read").performClick(); see("read just now")
     }
 
     @Test fun collapsingHidesRepliesAndCountsThem() {
