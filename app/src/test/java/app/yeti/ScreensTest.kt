@@ -112,8 +112,8 @@ class ScreensTest {
         assertTrue(hn.asked.any { it.startsWith("/a/search_by_date?query=plotter") })
         rule.onNodeWithText("Library").performClick(); see("undersea"); shot("9-library")
         rule.onNodeWithText("Settings").performClick(); see("Text size"); shot("10-settings"); rule.onNodeWithText("Open Hacker News links in Yeti").performScrollTo(); shot("14-links")
-        rule.onNodeWithText("Hyperlegible").performClick(); rule.onNodeWithText("Dusk").performClick()
-        assertEquals(Face.Hyperlegible to Shade.Dusk, app.repo.prefs.value.let { it.face to it.shade })
+        press("Articles: Hyperlegible"); press("Titles and comments: System"); rule.onNodeWithText("Dusk").performClick()
+        assertEquals(listOf(Face.Hyperlegible, Face.System, Shade.Dusk), app.repo.prefs.value.let { listOf(it.face, it.talkFace, it.shade) })
         rule.onNodeWithContentDescription("The yeti, asleep").performScrollTo().performClick(); shot("11-yeti")
     }
 

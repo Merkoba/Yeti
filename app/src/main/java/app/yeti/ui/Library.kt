@@ -91,17 +91,32 @@ fun ReadingControls(nav: Nav) {
                 ) { Text("Aa", style = reading(1.3f, 500, c.ink)); Text(sh.label, style = ui(14, color = c.soft)) }
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-            Face.entries.forEach { f ->
-                Box(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(if (s.face == f) p.glow.copy(alpha = .16f) else p.surface).clickable(role = Role.RadioButton) { edit { it.copy(face = f) } }
-                    .semantics { selected = s.face == f }.padding(horizontal = 16.dp), Alignment.Center) {
-                    Text(f.label, style = ui(16, 500, if (s.face == f) p.glow else p.soft).copy(fontFamily = fontOf(f)))
-                }
-            }
-        }
+        FacePicker("Titles and comments", s.talkFace) { f -> edit { it.copy(talkFace = f) } }
+        FacePicker("Articles", s.face) { f -> edit { it.copy(face = f) } }
         Slide("Text size", s.size, 13f..26f, 25, { "%.1f".format(it) }) { v -> edit { it.copy(size = v) } }
         Slide("Line spacing", s.leading, 1.25f..1.95f, 13, { "%.2f".format(it) }) { v -> edit { it.copy(leading = v) } }
         Slide("Margins", s.margin.toFloat(), 10f..40f, 14, { "${it.toInt()}" }) { v -> edit { it.copy(margin = v.toInt()) } }
+    }
+}
+
+@Composable
+private fun FacePicker(label: String, value: Face, onChange: (Face) -> Unit) {
+    val p = LocalPalette.current
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(label, style = ui(15, color = p.soft))
+
+        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            Face.entries.forEach { f ->
+                val on = value == f
+
+                Box(
+                    Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(if (on) p.glow.copy(alpha = .16f) else p.surface)
+                        .clickable(role = Role.RadioButton) { onChange(f) }.semantics { selected = on; contentDescription = "$label: ${f.label}" }.padding(horizontal = 16.dp),
+                    Alignment.Center,
+                ) { Text(f.label, style = ui(16, 500, if (on) p.glow else p.soft).copy(fontFamily = fontOf(f))) }
+            }
+        }
     }
 }
 
@@ -144,7 +159,8 @@ fun SettingsPage(nav: Nav) {
         Section("reading")
         Column(Modifier.padding(horizontal = 22.dp)) {
             ReadingControls(nav)
-            Text("The quick brown yeti jumps over the lazy comment thread, then sits down to read it properly.", Modifier.padding(top = 10.dp), style = reading())
+            Text("The quick brown yeti jumps over the lazy comment thread.", Modifier.padding(top = 10.dp), style = reading())
+            ArticleType { Text("Then he sits down with a long article and reads it properly.", Modifier.padding(top = 10.dp), style = reading()) }
         }
         Section("links")
         Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 8.dp)) {

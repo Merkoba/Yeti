@@ -23,7 +23,7 @@ A story is one thing with two pages: the article and its discussion, one tap apa
 ### Read
 
 - **Reader view** turns articles into clean text. Switch a site to its original page once and Yeti remembers. Or have everything open as web pages, or in your own browser
-- Literata, Figtree, Atkinson Hyperlegible or your system font, with size, line spacing and margins
+- Sans serif titles and comments, and serif articles. Or choose Literata, Figtree, Atkinson Hyperlegible or your system font for each, with size, line spacing and margins
 - Three dark shades: Dusk, Night and Black
 - Stories you open are dimmed in the lists and collected under **Library > Read**, so you can find them again
 - Yeti remembers where you stopped, in the article and in the discussion

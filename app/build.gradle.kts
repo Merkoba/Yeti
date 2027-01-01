@@ -16,8 +16,8 @@ android {
         applicationId = "app.yeti.hn"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     // The key lives outside this repository. Without it, release builds fall back to the debug key.

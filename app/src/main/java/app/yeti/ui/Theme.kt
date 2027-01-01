@@ -64,12 +64,18 @@ fun fontOf(face: Face): FontFamily = when (face) {
 fun ui(size: Int, weight: Int = 400, color: Color = Color.Unspecified) =
     TextStyle(fontFamily = figtree, fontSize = size.sp, lineHeight = (size * 1.35f).sp, fontWeight = FontWeight(weight), color = color)
 
+/** The reading font here: the one for titles and comments, except inside [ArticleType]. */
+val LocalFace = compositionLocalOf { Face.Figtree }
+
+@Composable
+fun ArticleType(content: @Composable () -> Unit) = CompositionLocalProvider(LocalFace provides LocalSettings.current.face, content = content)
+
 /** Reading text, following the reader's own settings. [scale] is relative to body size. */
 @Composable
 fun reading(scale: Float = 1f, weight: Int = 400, color: Color = LocalPalette.current.ink, leading: Float? = null): TextStyle {
     val s = LocalSettings.current
     return TextStyle(
-        fontFamily = fontOf(s.face), fontSize = (s.size * scale).sp, lineHeight = (leading ?: s.leading).em,
+        fontFamily = fontOf(LocalFace.current), fontSize = (s.size * scale).sp, lineHeight = (leading ?: s.leading).em,
         fontWeight = FontWeight(weight), color = color,
     )
 }
@@ -87,6 +93,7 @@ fun YetiTheme(settings: Settings, content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalPalette provides p,
             LocalSettings provides settings,
+            LocalFace provides settings.talkFace,
             LocalTextSelectionColors provides TextSelectionColors(p.glow, p.glow.copy(alpha = .35f)),
             content = content,
         )

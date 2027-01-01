@@ -275,7 +275,7 @@ private fun ArticlePage(nav: Nav, s: ArticleState, title: String?, top: PaddingV
                 LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(start = margin, end = margin, top = top.calculateTopPadding() + 14.dp, bottom = 40.dp)) {
                     item(key = "head") {
                         Column(Modifier.padding(bottom = 22.dp)) {
-                            Text((title ?: a.title).ifEmpty { s.url }, Modifier.semantics { heading() }, style = reading(1.62f, 600, leading = 1.2f))
+                            ArticleType { Text((title ?: a.title).ifEmpty { s.url }, Modifier.semantics { heading() }, style = reading(1.62f, 600, leading = 1.2f)) }
                             Text(
                                 listOfNotNull(hostOf(s.url), a.byline.take(60).ifBlank { null }, if (a.words > 0) "${a.minutes} min" else null).joinToString("   "),
                                 Modifier.padding(top = 12.dp), style = meta(13, p.faint),
@@ -284,7 +284,7 @@ private fun ArticlePage(nav: Nav, s: ArticleState, title: String?, top: PaddingV
                     }
                     itemsIndexed(a.blocks) { i, b ->
                         val tight = b is Block.Item && a.blocks.getOrNull(i + 1) is Block.Item
-                        Box(Modifier.padding(bottom = if (tight) 7.dp else 16.dp)) { BlockView(b) { zoom = it } }
+                        Box(Modifier.padding(bottom = if (tight) 7.dp else 16.dp)) { ArticleType { BlockView(b) { zoom = it } } }
                     }
                     item(key = "end") { Column(Modifier.navigationBarsPadding()) { Text("// EOF", style = term(12, p.faint)); end() } }
                 }

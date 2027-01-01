@@ -17,7 +17,10 @@ enum class Links(val label: String, val blurb: String) {
 @Serializable
 data class Settings(
     val shade: Shade = Shade.Night,
+    /** The font of articles. */
     val face: Face = Face.Literata,
+    /** The font of titles and comments. */
+    val talkFace: Face = Face.Figtree,
     val size: Float = 17.5f,
     val leading: Float = 1.55f,
     val margin: Int = 22,
