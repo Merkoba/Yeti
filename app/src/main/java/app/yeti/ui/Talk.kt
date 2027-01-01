@@ -304,19 +304,15 @@ private fun CommentRow(nav: Nav, s: TalkState, i: Int, modifier: Modifier) {
                 }
             }
             .tapsHoldStill()
-            .pointerInput(c.id) {
+            .pointerInput(c.id, folded) {
                 detectTapGestures(
                     onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); nav.sheet = Sheet.OnComment(s, i) },
-                    onTap = { at ->
-                        // Tapping a rail folds the comment that rail belongs to.
-                        val rail = ((at.x - leftPx) / railPx).toInt()
-                        val target = if (at.x < leftPx + indent * railPx && rail < indent) s.ancestors(i).firstOrNull { s.comments[it].depth == rail } else null
-                        s.toggle(target ?: i)
-                    },
+                    // Reading taps do nothing. A folded comment has to open somehow, though.
+                    onTap = if (folded) { _ -> s.toggle(i) } else null,
                 )
             }
             .semantics(mergeDescendants = false) {
-                onClick(if (folded) "Expand" else "Collapse") { s.toggle(i); true }
+                if (folded) onClick("Unfold") { s.toggle(i); true }
                 onLongClick("More") { nav.sheet = Sheet.OnComment(s, i); true }
             }
             .padding(start = margin + RAIL * indent, end = margin, top = if (c.depth == 0) 16.dp else 9.dp, bottom = if (folded) 14.dp else 9.dp),

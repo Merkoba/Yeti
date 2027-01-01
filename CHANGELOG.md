@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6
+
+- Tapping a comment no longer folds it. Hold a comment to fold it, or use the button beside the thread arrows. Tapping a folded comment still opens it.
+
 ## 1.5
 
 - The yeti eats code while things load.

@@ -34,7 +34,7 @@ A story is one thing with two pages: the article and its discussion, one tap apa
 - The **stepper** jumps between threads. Tap its label to step through new comments, the author's replies, links or a word instead
 - The **map** on the right edge shows the whole thread, with matches in orange and new comments in purple. Drag it to travel
 - The poster's own comments are tinted, and marked on the map
-- Fold any branch with a tap, or the whole thread you're in with the button on the stepper. Folds are kept, and show how many new comments are inside
+- Fold the whole thread you're in with the button on the stepper, or hold a comment to fold its branch. Folds are kept, and show how many new comments are inside
 - **Top comments only** folds every thread to its first comment
 - Copy the thread's link with one tap, or the whole thread as text from the menu
 
@@ -77,9 +77,8 @@ Log in to vote, comment and submit. You log in on Hacker News's own page, so Yet
 | Tap a title | Open the article |
 | Tap a comment count | Open the discussion |
 | Hold a story | Preview its top comments, save or hide it |
-| Tap a comment | Fold or unfold it |
-| Tap the line beside a reply | Fold the comment that line belongs to |
-| Hold a comment | Vote, reply, copy, go to its parent |
+| Tap a folded comment | Unfold it |
+| Hold a comment | Vote, reply, fold, copy, go to its parent |
 | Volume keys | Turn pages in an article, step in a discussion |
 
 ## Good to know

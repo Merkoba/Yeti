@@ -59,14 +59,24 @@ class ScreensTest {
         rule.onNodeWithText("Library").performClick(); rule.onNodeWithText("Read").performClick(); see("read just now")
     }
 
-    @Test fun collapsingHidesRepliesAndCountsThem() {
+    @Test fun onlyHoldingFoldsACommentAndTappingUnfoldsIt() {
         launch()
         rule.onNodeWithContentDescription("17 comments").performClick(); see("pen pressure")
-        tapComment("rolf_m"); see("+5"); shot("5-collapsed")
-        rule.onAllNodes(hasText("That's a lovely trick", substring = true)).assertCountEquals(0)
-    }
+        val first = { rule.onNodeWithText("The part about pen pressure", substring = true) }
+        val reply = { rule.onAllNodes(hasText("That's a lovely trick", substring = true)) }
 
-    private fun tapComment(by: String) = rule.onAllNodes(hasClickAction() and hasAnyDescendant(hasText(by))).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        first().performTouchInput { click() }
+        reply().onFirst().performTouchInput { click() }
+        rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
+        rule.onAllNodesWithText("+5").assertCountEquals(0); reply().assertCountEquals(1)
+
+        first().performTouchInput { longClick() }; see("Fold this thread"); shot("16-hold")
+        rule.onNodeWithText("Fold this thread").performScrollTo().performClick(); see("+5"); shot("5-collapsed")
+        reply().assertCountEquals(0)
+
+        rule.waitUntil(5000) { rule.onAllNodesWithText("Copy comment link").fetchSemanticsNodes().isEmpty() }
+        first().performTouchInput { click() }; see("That's a lovely trick")
+    }
 
     @Test fun listsNeverRefreshOnTheirOwn() {
         launch()
@@ -251,7 +261,7 @@ class ScreensTest {
         hn.cookie = "user=ada&x"
         launch()
         rule.onNodeWithContentDescription("17 comments").performClick(); see("pen pressure")
-        rule.onAllNodes(hasClickAction() and hasAnyDescendant(hasText("rolf_m"))).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.OnLongClick) and hasAnyDescendant(hasText("rolf_m"))).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
         see("Upvote"); rule.onNodeWithText("Reply").performClick()
         see("Quote it"); rule.onNodeWithText("Quote it").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Same here."); shot("13-reply")

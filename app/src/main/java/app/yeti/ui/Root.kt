@@ -224,9 +224,10 @@ private fun CommentSheet(nav: Nav, s: TalkState, i: Int) {
     ActionRow(Icons.copy, "Copy comment link", onClick = nav.act { nav.copy(threadUrl(c.id), "Comment link copied") })
     ActionRow(Icons.share, "Share comment", onClick = nav.act { nav.share(threadUrl(c.id)) })
     ActionRow(Icons.quote, "Select text") { nav.sheet = Sheet.Select(c.html) }
+    if (c.size > 0 && c.id !in s.collapsed) ActionRow(Icons.fold, if (c.depth == 0) "Fold this thread" else "Fold this and its replies", onClick = nav.act { s.toggle(i) })
     if (up.isNotEmpty()) {
         ActionRow(Icons.up, "Go to parent", onClick = nav.act { s.jumpTo(up.first()); nav.say("Went to the parent", "Go back") { s.jumpTo(i) } })
-        ActionRow(Icons.skim, "Collapse this whole thread", onClick = nav.act { s.toggle(up.last()) })
+        ActionRow(Icons.skim, "Fold this whole thread", onClick = nav.act { s.toggle(up.last()) })
     }
     if (c.by != null) ActionRow(Icons.person, "More from ${c.by}", onClick = nav.act { nav.postsBy(c.by) })
 }
