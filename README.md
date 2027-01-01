@@ -4,7 +4,7 @@
 
 A dark, comfortable Hacker News reader for Android phones.
 
-The Y is for Y Combinator. The rest is for the yeti, who lives in the empty screens and is mostly harmless.
+The Y is for Y Combinator. The rest is for the yeti, who lives in the empty screens, eats code while things load, and is mostly harmless.
 
 A story is one thing with two pages: the article and its discussion, one tap apart. There are no ads, no tracking and no background activity. Nothing refreshes unless you ask.
 

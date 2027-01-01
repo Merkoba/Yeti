@@ -112,7 +112,7 @@ fun SearchPage(nav: Nav) {
                 items(s.remarks, key = { -it.id }) { RemarkRow(nav, it) }
                 item(key = "end") {
                     when {
-                        s.loading -> Loading("searching")
+                        s.loading -> Loading("searching", small = !s.empty)
                         s.error != null -> Notice(s.error!!, null, "Try again", onAction = s::run)
                         s.ran != null && s.empty -> Notice(if (s.isLink) "Not discussed yet" else "No results", if (s.isLink) "Nobody has posted this link." else "Try fewer words, or a longer time span.", mood = Mood.Asleep)
                         !s.empty -> EndMark()

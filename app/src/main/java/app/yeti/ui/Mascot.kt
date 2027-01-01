@@ -9,12 +9,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 
 enum class Mood { Awake, Asleep }
 
@@ -70,6 +78,34 @@ private val snow = Color(0xFFEFECE4)
 private val glow = Color(0xFFFF7F3A)
 private val dark = Color(0xFF14171C)
 
+/** What he's up to. [mouth] goes from 0, shut, to 1, wide open. [look] moves his pupils. */
+private class Pose(val asleep: Boolean = false, val blink: Boolean = false, val mouth: Float = 1f, val look: Offset = Offset.Zero)
+
+private fun DrawScope.yeti(pose: Pose) {
+    val line = Stroke(2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+    with(Shapes) {
+        drawPath(horns, Color(0xFF8B93A1)); drawPath(ridges, Color(0xFF5E6674), style = line)
+        drawPath(fur, snow); drawPath(strands, Color(0xFFC3C4C4), style = line)
+        drawPath(face, Color(0xFF2B323E))
+
+        if (pose.asleep || pose.blink) drawPath(lids, glow, style = Stroke(3.5f, cap = StrokeCap.Round))
+        else {
+            drawCircle(glow, 13f, Offset(82f, 94f)); drawCircle(glow, 9f, Offset(118f, 95f))
+            drawCircle(dark, 4.5f, Offset(84f, 95f) + pose.look); drawCircle(dark, 2.8f, Offset(117f, 96f) + pose.look * .6f)
+            drawCircle(Color(0xFFFFE3D1), 2.6f, Offset(79f, 90f)); drawCircle(Color(0xFFFFE3D1), 1.8f, Offset(115f, 92f))
+        }
+
+        if (pose.asleep) {
+            drawPath(snooze, dark, style = Stroke(3f, cap = StrokeCap.Round)); drawPath(fang, snow)
+        } else scale(1f, .16f + .84f * pose.mouth, Offset(100f, 114f)) {
+            drawPath(mouth, Color(0xFF0E1014)); drawPath(tongue, Color(0xFF8E6FE8)); drawPath(teeth, snow)
+        }
+
+        drawPath(brow, snow)
+    }
+}
+
 /** Poke him and he wakes up, or drops off again. */
 @Composable
 fun Mascot(mood: Mood, modifier: Modifier = Modifier) {
@@ -87,21 +123,56 @@ fun Mascot(mood: Mood, modifier: Modifier = Modifier) {
         scale(s * (1 + .02f * hop.value), s * (1 + .06f * hop.value), Offset(0f, size.height)) {
             // Scaling is anchored at the bottom left, so shift the grid to sit on that corner.
             drawContext.transform.translate((size.width / s - 200f) / 2, size.height - 200f)
-            val line = Stroke(2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            with(Shapes) {
-                drawPath(horns, Color(0xFF8B93A1)); drawPath(ridges, Color(0xFF5E6674), style = line)
-                drawPath(fur, snow); drawPath(strands, Color(0xFFC3C4C4), style = line)
-                drawPath(face, Color(0xFF2B323E))
-                if (now == Mood.Asleep) {
-                    drawPath(lids, glow, style = Stroke(3.5f, cap = StrokeCap.Round))
-                    drawPath(snooze, dark, style = Stroke(3f, cap = StrokeCap.Round)); drawPath(fang, snow)
-                } else {
-                    drawCircle(glow, 13f, Offset(82f, 94f)); drawCircle(glow, 9f, Offset(118f, 95f))
-                    drawCircle(dark, 4.5f, Offset(84f, 95f)); drawCircle(dark, 2.8f, Offset(117f, 96f))
-                    drawCircle(Color(0xFFFFE3D1), 2.6f, Offset(79f, 90f)); drawCircle(Color(0xFFFFE3D1), 1.8f, Offset(115f, 92f))
-                    drawPath(mouth, Color(0xFF0E1014)); drawPath(tongue, Color(0xFF8E6FE8)); drawPath(teeth, snow)
+            yeti(Pose(asleep = now == Mood.Asleep))
+        }
+    }
+}
+
+private const val BITE_MS = 1150f
+private val snacks = listOf("{", ";", "</>", "&&", "#", "()", "*", "=>")
+
+/** He waits by eating the thread, one bit of code at a time. [time] is in milliseconds and only read while drawing. */
+@Composable
+fun HungryYeti(time: () -> Float, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val measurer = rememberTextMeasurer()
+    val food = remember(p, measurer) { snacks.mapIndexed { i, t -> measurer.measure(t, term(26, if (i % 2 == 0) p.glow else p.violet, 700)) } }
+
+    Canvas(modifier) {
+        val bite = (time() / BITE_MS).toInt()
+        val u = time() / BITE_MS - bite
+        val side = if (bite % 2 == 0) -1f else 1f
+        val flight = (u / .5f).coerceAtMost(1f)
+        val lips = Offset(101f, 122f)
+        val snack = Offset(lips.x + side * 150f * (1 - flight), lips.y - 95f * 4 * flight * (1 - flight) * .8f + 30f * (1 - flight))
+
+        val mouth = when {
+            u < .2f -> 0f
+            u < .4f -> 1.2f * (u - .2f) / .2f
+            u < .5f -> 1.2f
+            u < .55f -> 1.2f * (1f - (u - .5f) / .05f)
+            else -> .38f * abs(sin((u - .55f) / .45f * 3 * PI.toFloat())) // Three chews.
+        }
+
+        val gulp = if (u in .5f.. .7f) sin((u - .5f) / .2f * PI.toFloat()) else 0f
+        val look = if (u < .5f) (snack - Offset(100f, 95f)).let { it / it.getDistance().coerceAtLeast(1f) * 5f } else Offset(0f, 2f * mouth)
+        val s = size.height / 232f
+
+        withTransform({ translate(size.width / 2 - 100f * s, size.height - 200f * s); scale(s, s, Offset.Zero) }) {
+            scale(1 + .035f * gulp, 1 - .05f * gulp, Offset(100f, 200f)) { yeti(Pose(blink = bite % 3 == 2 && u in .72f.. .84f, mouth = mouth, look = look)) }
+
+            if (u < .5f) {
+                val text = food[bite % food.size]
+                val size = 66f / text.size.height * (if (flight > .8f) 1 - (flight - .8f) * 3.2f else 1f)
+
+                withTransform({ translate(snack.x, snack.y); rotate(side * 200f * (1 - flight), Offset.Zero); scale(size, size, Offset.Zero) }) {
+                    val at = Offset(-text.size.width / 2f, -text.size.height / 2f)
+                    val fade = (u / .08f).coerceAtMost(1f)
+
+                    // The outline keeps it readable against his fur.
+                    drawText(text, dark, at, fade, drawStyle = Stroke(7f / size, join = StrokeJoin.Round))
+                    drawText(text, topLeft = at, alpha = fade, drawStyle = Fill)
                 }
-                drawPath(brow, snow)
             }
         }
     }

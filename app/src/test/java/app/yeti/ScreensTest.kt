@@ -94,11 +94,11 @@ class ScreensTest {
     }
 
     @Test fun slowSearchesStillOpenAtTheTop() {
-        launch(); hn.searchDelay = 1500
+        launch(); hn.searchDelay = 3000
         rule.onNodeWithText("Search").performClick()
         rule.onNode(hasSetTextAction()).performTextInput("plotter"); rule.onNode(hasSetTextAction()).performImeAction()
         rule.waitUntil(1400) { rule.onAllNodesWithContentDescription("Loading").fetchSemanticsNodes().isNotEmpty() }
-        see("Writing a compiler"); rule.onAllNodesWithText("Show HN: I taught a 1984 plotter", substring = true).onFirst().assertIsDisplayed()
+        shot("15-loading"); see("Writing a compiler"); rule.onAllNodesWithText("Show HN: I taught a 1984 plotter", substring = true).onFirst().assertIsDisplayed()
     }
 
     @Test fun searchPeekLibraryAndSettings() {

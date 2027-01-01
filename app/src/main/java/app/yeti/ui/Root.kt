@@ -170,7 +170,7 @@ private fun PeekSheet(nav: Nav, story: Story, onHide: (() -> Unit)?) {
         Text(listOfNotNull(story.host, story.by, ago(story.time)).joinToString("   "), Modifier.padding(top = 6.dp), style = meta(13, p.faint))
         val d = talk
         when {
-            d == null -> Loading("peeking")
+            d == null -> Loading(small = true)
             d.isFailure -> Text(plain(d.exceptionOrNull()!!), Modifier.padding(vertical = 20.dp), style = ui(15, color = p.soft))
             else -> Column(Modifier.padding(vertical = 14.dp), Arrangement.spacedBy(14.dp)) {
                 val first = d.getOrThrow().comments.filter { it.depth == 0 && it.by != null }.take(3)

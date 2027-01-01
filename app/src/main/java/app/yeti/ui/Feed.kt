@@ -137,7 +137,7 @@ fun FeedPage(nav: Nav) {
                         when {
                             s.loading && empty -> Loading("fetching ${s.query.feed.label.lowercase()}")
                             s.error != null && empty -> Notice(s.error!!, "Saved stories still open without a connection.", "Try again", onAction = s::refresh)
-                            s.more -> Loading("more")
+                            s.more -> Loading(small = true)
                             s.page != null && stories.isEmpty() -> Notice("Nothing here", if (s.query.feed == Feed.Missed) "You're all caught up. He is resting." else null, mood = Mood.Asleep)
                             !empty -> EndMark()
                         }
