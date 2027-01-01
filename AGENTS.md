@@ -17,6 +17,8 @@ Whenever you build a release APK for a new version of Yeti, publish it as a GitH
 6. Attach the APK as `yeti-<versionName>.apk`.
 7. Download the attached file and compare its checksum with your build. Then tell the user the version, what changed and the link. If any step failed, say so.
 
+Some sessions, such as Claude Code in the cloud, aren't allowed to create releases. Then do steps 1 to 4, send the user the APK named as in step 6, and give them a link to GitHub's new release page with the tag, title and notes filled in, so they only have to attach the file and publish. Say clearly that the release isn't out yet.
+
 Never replace the APK of a published version. If something is wrong with it, release a new version.
 
 Never commit `yeti.keystore`, `keystore.properties` or APK files. Every release must be signed with the same `yeti.keystore`, or it won't install over the existing app.
