@@ -17,9 +17,13 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
-/** Terminal type, for numbers and asides. */
+/** Terminal type, for asides, waiting and prompts. Anything you actually read uses [meta] or [reading]. */
 fun term(size: Int, color: androidx.compose.ui.graphics.Color, weight: Int = 400) =
     TextStyle(fontFamily = mono, fontSize = size.sp, lineHeight = 1.4.em, color = color, fontWeight = FontWeight(weight))
+
+/** Small details such as sites, names, times and counts. Digits share one width so that columns line up. */
+fun meta(size: Int, color: androidx.compose.ui.graphics.Color, weight: Int = 400) =
+    ui(size, weight, color).copy(fontFeatureSettings = "tnum")
 
 /** Honours the system's "remove animations" setting. */
 @Composable

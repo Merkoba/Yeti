@@ -2,9 +2,12 @@ package app.yeti.ui
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
+import android.os.SystemClock
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -16,6 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -119,4 +124,57 @@ fun Modifier.tapsHoldStill() = pointerInput(Unit) {
             if ((finger.position - down.position).getDistance() > viewConfiguration.touchSlop) event.changes.forEach { it.consume() }
         } while (finger.pressed)
     }
+}
+
+private const val SETTLE_MS = 250L
+private const val NEVER_MS = 3_600_000L
+
+/**
+ * Goes first in a list whose rows arrive later. A list holds on to the first row on screen, so
+ * without this it would hold on to the loading row and open scrolled to the bottom.
+ */
+fun LazyListScope.topAnchor() = item(key = "top") { Spacer(Modifier.height(1.dp)) }
+
+/** A touch that lands while the page moves, or just after, is there to stop it and never becomes a long press. */
+class StopTouch {
+    private var movedAt = -SETTLE_MS
+    var active = false; private set
+
+    fun moved() { movedAt = SystemClock.uptimeMillis() }
+    fun down(moving: Boolean = false) { active = moving || SystemClock.uptimeMillis() - movedAt < SETTLE_MS }
+}
+
+/**
+ * Keeps touches that stop [scroll] from selecting text or opening menus. A resting finger sends no
+ * events that could be consumed, so this lengthens the long press timeout for that one touch.
+ */
+@Composable
+fun Steady(scroll: ScrollableState, content: @Composable () -> Unit) {
+    val touch = remember(scroll) { StopTouch() }
+    val base = LocalViewConfiguration.current
+
+    val config = remember(base, touch) {
+        object : ViewConfiguration by base {
+            override val longPressTimeoutMillis get() = if (touch.active) NEVER_MS else base.longPressTimeoutMillis
+        }
+    }
+
+    LaunchedEffect(scroll) {
+        var was = false
+
+        snapshotFlow { scroll.isScrollInProgress }.collect {
+            if (was && !it) touch.moved()
+            was = it
+        }
+    }
+
+    Box(
+        Modifier.pointerInput(scroll) {
+            awaitEachGesture {
+                // The first pass reaches this before the list, which stops moving once it sees the touch.
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                touch.down(scroll.isScrollInProgress)
+            }
+        },
+    ) { CompositionLocalProvider(LocalViewConfiguration provides config, content) }
 }

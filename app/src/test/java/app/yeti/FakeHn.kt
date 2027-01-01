@@ -13,6 +13,7 @@ class FakeHn {
     val posted = java.util.Collections.synchronizedList(ArrayList<String>())
     var algoliaDown = false
     var down = false
+    var searchDelay = 0L
     val server = MockWebServer()
 
     init {
@@ -27,6 +28,7 @@ class FakeHn {
                 if (down) return MockResponse().setResponseCode(503)
                 val body = answer(path) ?: return MockResponse().setResponseCode(404)
                 return MockResponse().setHeader("Content-Type", if (path.startsWith("/a/") || path.startsWith("/f/")) "application/json" else "text/html; charset=utf-8").setBody(body)
+                    .setHeadersDelay(if (path.startsWith("/a/search")) searchDelay else 0, java.util.concurrent.TimeUnit.MILLISECONDS)
             }
         }
         server.start()

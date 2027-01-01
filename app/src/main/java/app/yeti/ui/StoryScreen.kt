@@ -38,6 +38,7 @@ class ArticleState(private val nav: Nav, private val scope: CoroutineScope, val 
     var error by mutableStateOf<String?>(null); private set
     var web by mutableStateOf(nav.repo.prefs.value.let { it.links == Links.Web || hostOf(url) in it.webHosts } || skipsReader(url)); private set
     var webProgress by mutableIntStateOf(0)
+    var webGone by mutableStateOf(false); private set
     val list = LazyListState()
     var page: WebPage? = null
     /** Set while on screen, for animated scrolling. */
@@ -91,6 +92,9 @@ class ArticleState(private val nav: Nav, private val scope: CoroutineScope, val 
     }
 
     fun close() { page?.destroy(); page = null }
+
+    fun lostPage() { webGone = true; webProgress = 100; val dead = page; page = null; dead?.post { dead.destroy() } ?: Unit }
+    fun reloadPage() { webProgress = 0; webGone = false }
 
     companion object {
         private val hosts = setOf("youtube.com", "m.youtube.com", "youtu.be", "vimeo.com", "twitter.com", "x.com")
@@ -199,7 +203,7 @@ private fun PageTab(label: String, on: Boolean, number: Int? = null, onClick: ()
         }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = ui(16, if (on) 600 else 500, if (on) p.ink else p.faint))
-        if (number != null && number > 0) Text("$number", Modifier.padding(start = 6.dp), style = term(12, if (on) p.soft else p.faint))
+        if (number != null && number > 0) Text("$number", Modifier.padding(start = 6.dp), style = meta(13, if (on) p.soft else p.faint))
     }
 }
 
@@ -225,7 +229,7 @@ fun LinkPage(nav: Nav, s: LinkScreen) {
         ArticlePage(nav, s.article, null, barPadding()) { EndCard("hacker news", "Find discussions of this page") { nav.findDiscussions(s.url) } }
         TopBar(bars.shown) {
             IconAction(Icons.back, "Back", p.ink) { nav.pop() }
-            Text(hostOf(s.url) ?: s.url, Modifier.weight(1f).padding(start = 6.dp), style = term(14, p.soft), maxLines = 1)
+            Text(hostOf(s.url) ?: s.url, Modifier.weight(1f).padding(start = 6.dp), style = meta(14, p.soft), maxLines = 1)
             WebToggle(s.article)
             IconAction(Icons.more, "More") { nav.sheet = Sheet.OnLink(s.url) }
         }
@@ -241,7 +245,7 @@ private fun EndCard(label: String, text: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = term(12, p.glow))
+            Text(label, style = meta(13, p.glow))
             Text(text, Modifier.padding(top = 3.dp), style = reading(1f, 500, leading = 1.32f))
         }
         Icon(Icons.right, null, Modifier.size(20.dp), tint = p.soft)
@@ -258,26 +262,32 @@ private fun ArticlePage(nav: Nav, s: ArticleState, title: String?, top: PaddingV
     LaunchedEffect(s) { s.start(); s.markRead() }
     val a = s.article
     when {
+        s.web && s.webGone -> Notice(
+            "This page stopped working", "Your phone may be short on memory.", "Reload", Modifier.padding(top).verticalScroll(rememberScrollState()),
+            second = "In browser" to { nav.openOutside(s.url) }, onAction = s::reloadPage,
+        )
         s.web -> AndroidView(
-            { c -> (s.page ?: WebPage(c, s.url, nav::openItem) { s.webProgress = it }.also { s.page = it }).also { (it.parent as? android.view.ViewGroup)?.removeView(it) } },
+            { c -> (s.page ?: WebPage(c, s.url, nav::openItem, { s.webProgress = it }, s::lostPage).also { s.page = it }).also { (it.parent as? android.view.ViewGroup)?.removeView(it) } },
             Modifier.fillMaxSize().padding(top).navigationBarsPadding(),
         )
-        a != null -> SelectionContainer {
-            LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(start = margin, end = margin, top = top.calculateTopPadding() + 14.dp, bottom = 40.dp)) {
-                item(key = "head") {
-                    Column(Modifier.padding(bottom = 22.dp)) {
-                        Text((title ?: a.title).ifEmpty { s.url }, Modifier.semantics { heading() }, style = reading(1.62f, 600, leading = 1.2f))
-                        Text(
-                            listOfNotNull(hostOf(s.url), a.byline.take(60).ifBlank { null }, if (a.words > 0) "${a.minutes} min" else null).joinToString("  "),
-                            Modifier.padding(top = 12.dp), style = term(12, p.faint),
-                        )
+        a != null -> Steady(s.list) {
+            SelectionContainer {
+                LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(start = margin, end = margin, top = top.calculateTopPadding() + 14.dp, bottom = 40.dp)) {
+                    item(key = "head") {
+                        Column(Modifier.padding(bottom = 22.dp)) {
+                            Text((title ?: a.title).ifEmpty { s.url }, Modifier.semantics { heading() }, style = reading(1.62f, 600, leading = 1.2f))
+                            Text(
+                                listOfNotNull(hostOf(s.url), a.byline.take(60).ifBlank { null }, if (a.words > 0) "${a.minutes} min" else null).joinToString("   "),
+                                Modifier.padding(top = 12.dp), style = meta(13, p.faint),
+                            )
+                        }
                     }
+                    itemsIndexed(a.blocks) { i, b ->
+                        val tight = b is Block.Item && a.blocks.getOrNull(i + 1) is Block.Item
+                        Box(Modifier.padding(bottom = if (tight) 7.dp else 16.dp)) { BlockView(b) { zoom = it } }
+                    }
+                    item(key = "end") { Column(Modifier.navigationBarsPadding()) { Text("// EOF", style = term(12, p.faint)); end() } }
                 }
-                itemsIndexed(a.blocks) { i, b ->
-                    val tight = b is Block.Item && a.blocks.getOrNull(i + 1) is Block.Item
-                    Box(Modifier.padding(bottom = if (tight) 7.dp else 16.dp)) { BlockView(b) { zoom = it } }
-                }
-                item(key = "end") { Column(Modifier.navigationBarsPadding()) { Text("// EOF", style = term(12, p.faint)); end() } }
             }
         }
         s.error != null -> Notice(

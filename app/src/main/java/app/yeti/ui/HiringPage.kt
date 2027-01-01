@@ -85,45 +85,47 @@ class HiringState(private val nav: Nav, private val scope: CoroutineScope) {
 @Composable
 fun HiringPage(nav: Nav, s: HiringState) {
     val p = LocalPalette.current
-    LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(bottom = 24.dp)) {
-        item(key = "head") {
-            Column {
-                Decode("// the monthly threads, as a job board", term(12, p.faint), Modifier.padding(horizontal = 22.dp, vertical = 10.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp), Arrangement.spacedBy(8.dp)) {
-                    Board.entries.forEach { b -> Pill(b.label, s.board == b) { s.pick(b) } }
-                }
-                Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconAction(Icons.left, "Month before", enabled = s.month < s.months.size - 1) { s.go(s.month + 1) }
-                    Text(
-                        s.thread?.title?.let { Regex("\\(([^)]+)\\)").find(it)?.groupValues?.get(1) ?: it } ?: "",
-                        Modifier.weight(1f), style = ui(17, 500, p.ink), textAlign = TextAlign.Center,
-                    )
-                    IconAction(Icons.right, "Month after", enabled = s.month > 0) { s.go(s.month - 1) }
-                }
-                PromptField(s.filter, { s.filter = it }, "rust remote -crypto", Modifier.padding(horizontal = 22.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
-                    val words = s.filter.split(' ')
-                    Pill("Starred", s.starredOnly) { s.starredOnly = !s.starredOnly }
-                    listOf("remote", "hybrid", "onsite", "visa", "intern/interns/internship").forEach { w ->
-                        Pill(w.substringBefore('/').replaceFirstChar { it.uppercase() }, w in words) { s.toggleWord(w) }
+    Steady(s.list) {
+        LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(bottom = 24.dp)) {
+            item(key = "head") {
+                Column {
+                    Decode("// the monthly threads, as a job board", term(12, p.faint), Modifier.padding(horizontal = 22.dp, vertical = 10.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp), Arrangement.spacedBy(8.dp)) {
+                        Board.entries.forEach { b -> Pill(b.label, s.board == b) { s.pick(b) } }
                     }
-                }
-                if (s.total > 0) Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (s.shown.size == s.total) plural(s.total, "post") else "${s.shown.size} of ${plural(s.total, "post")}", Modifier.weight(1f), style = term(12, p.soft))
-                    Row(Modifier.clip40().clickable(onClickLabel = "Refresh", onClick = s::refresh).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (s.loading) "refreshing" else agoLong(s.fetchedAt), style = term(12, p.soft))
-                        Icon(Icons.refresh, "Refresh", Modifier.padding(start = 7.dp).size(14.dp), tint = p.glow)
+                    Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconAction(Icons.left, "Month before", enabled = s.month < s.months.size - 1) { s.go(s.month + 1) }
+                        Text(
+                            s.thread?.title?.let { Regex("\\(([^)]+)\\)").find(it)?.groupValues?.get(1) ?: it } ?: "",
+                            Modifier.weight(1f), style = ui(17, 500, p.ink), textAlign = TextAlign.Center,
+                        )
+                        IconAction(Icons.right, "Month after", enabled = s.month > 0) { s.go(s.month - 1) }
+                    }
+                    PromptField(s.filter, { s.filter = it }, "rust remote -crypto", Modifier.padding(horizontal = 22.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
+                        val words = s.filter.split(' ')
+                        Pill("Starred", s.starredOnly) { s.starredOnly = !s.starredOnly }
+                        listOf("remote", "hybrid", "onsite", "visa", "intern/interns/internship").forEach { w ->
+                            Pill(w.substringBefore('/').replaceFirstChar { it.uppercase() }, w in words) { s.toggleWord(w) }
+                        }
+                    }
+                    if (s.total > 0) Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (s.shown.size == s.total) plural(s.total, "post") else "${s.shown.size} of ${plural(s.total, "post")}", Modifier.weight(1f), style = meta(13, p.soft))
+                        Row(Modifier.clip40().clickable(onClickLabel = "Refresh", onClick = s::refresh).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (s.loading) "refreshing" else agoLong(s.fetchedAt), style = if (s.loading) term(12, p.soft) else meta(13, p.soft))
+                            Icon(Icons.refresh, "Refresh", Modifier.padding(start = 7.dp).size(14.dp), tint = p.glow)
+                        }
                     }
                 }
             }
-        }
-        items(s.shown, key = { it.comment.id }) { PostCard(nav, s, it) }
-        item(key = "end") {
-            when {
-                s.loading && s.total == 0 -> Loading("reading the thread")
-                s.error != null && s.total == 0 -> Notice(s.error!!, null, "Try again", onAction = s::refresh)
-                s.total > 0 && s.shown.isEmpty() -> Notice("No posts match", "Try fewer words. Use - to exclude and / for either-or.", "Clear filter") { s.filter = ""; s.starredOnly = false }
-                s.total > 0 -> EndMark()
+            items(s.shown, key = { it.comment.id }) { PostCard(nav, s, it) }
+            item(key = "end") {
+                when {
+                    s.loading && s.total == 0 -> Loading("reading the thread")
+                    s.error != null && s.total == 0 -> Notice(s.error!!, null, "Try again", onAction = s::refresh)
+                    s.total > 0 && s.shown.isEmpty() -> Notice("No posts match", "Try fewer words. Use - to exclude and / for either-or.", "Clear filter") { s.filter = ""; s.starredOnly = false }
+                    s.total > 0 -> EndMark()
+                }
             }
         }
     }
@@ -147,7 +149,7 @@ private fun PostCard(nav: Nav, s: HiringState, post: Post) {
         if (post.tags.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp, end = 10.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
             post.tags.forEach { tag ->
                 val hot = "remote" in tag.lowercase()
-                Text(tag, Modifier.clip(RoundedCornerShape(6.dp)).background(p.raised).padding(horizontal = 8.dp, vertical = 3.dp), style = term(12, if (hot) p.violet else p.soft))
+                Text(tag, Modifier.clip(RoundedCornerShape(6.dp)).background(p.raised).padding(horizontal = 8.dp, vertical = 3.dp), style = meta(13, if (hot) p.violet else p.soft))
             }
         }
         if (open) {
@@ -164,8 +166,8 @@ private fun PostCard(nav: Nav, s: HiringState, post: Post) {
             }
         }
         Row(Modifier.padding(top = 10.dp)) {
-            if (s.base > 0 && c.id > s.base) Text("new  ", style = term(12, p.violet, 600))
-            Text("${c.by}  ${ago(c.time)}", style = term(12, p.faint))
+            if (s.base > 0 && c.id > s.base) Text("new  ", style = meta(13, p.violet, 600))
+            Text("${c.by}   ${ago(c.time)}", style = meta(13, p.faint))
         }
     }
 }

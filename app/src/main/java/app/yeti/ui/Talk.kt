@@ -212,21 +212,23 @@ fun TalkPage(nav: Nav, s: TalkState, next: Story?, onNext: () -> Unit, top: Padd
     Box(Modifier.fillMaxSize()) {
         val story = s.story
         val visible = s.visible
-        LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(top = top.calculateTopPadding(), bottom = 96.dp)) {
-            item(key = "head") { if (story != null) TalkHeader(nav, s, story) else Spacer(Modifier.height(1.dp)) }
-            items(visible, key = { s.comments[it].id }) { i -> CommentRow(nav, s, i, Modifier.animateItem(fadeInSpec = tween(140), fadeOutSpec = null, placementSpec = tween(160))) }
-            item(key = "end") {
-                when {
-                    s.talk == null && s.error != null -> Notice(s.error!!, null, "Try again", onAction = s::refresh)
-                    s.talk == null -> Loading("fetching thread")
-                    s.comments.isEmpty() -> Notice("No comments yet", mood = Mood.Asleep)
-                    else -> EndMark()
-                }
-                if (next != null && s.talk != null) Column(
-                    Modifier.padding(horizontal = margin, vertical = 10.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface).clickable(onClick = onNext).padding(18.dp),
-                ) {
-                    Text("next", style = term(12, p.glow))
-                    Text(next.title, Modifier.padding(top = 4.dp), style = reading(1f, 500, leading = 1.32f))
+        Steady(s.list) {
+            LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(top = top.calculateTopPadding(), bottom = 96.dp)) {
+                item(key = "head") { if (story != null) TalkHeader(nav, s, story) else Spacer(Modifier.height(1.dp)) }
+                items(visible, key = { s.comments[it].id }) { i -> CommentRow(nav, s, i, Modifier.animateItem(fadeInSpec = tween(140), fadeOutSpec = null, placementSpec = tween(160))) }
+                item(key = "end") {
+                    when {
+                        s.talk == null && s.error != null -> Notice(s.error!!, null, "Try again", onAction = s::refresh)
+                        s.talk == null -> Loading("fetching thread")
+                        s.comments.isEmpty() -> Notice("No comments yet", mood = Mood.Asleep)
+                        else -> EndMark()
+                    }
+                    if (next != null && s.talk != null) Column(
+                        Modifier.padding(horizontal = margin, vertical = 10.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface).clickable(onClick = onNext).padding(18.dp),
+                    ) {
+                        Text("next", style = meta(13, p.glow))
+                        Text(next.title, Modifier.padding(top = 4.dp), style = reading(1f, 500, leading = 1.32f))
+                    }
                 }
             }
         }
@@ -244,8 +246,8 @@ private fun TalkHeader(nav: Nav, s: TalkState, story: Story) {
     Column(Modifier.padding(horizontal = LocalSettings.current.margin.dp).padding(top = 14.dp)) {
         Text(story.title, Modifier.semantics { heading() }, style = reading(1.45f, 600, leading = 1.24f))
         Text(
-            listOfNotNull(story.host, story.by, ago(story.time), "${story.points} points".takeIf { story.points > 0 }).joinToString("  "),
-            Modifier.padding(top = 10.dp), style = term(12, p.faint),
+            listOfNotNull(story.host, story.by, ago(story.time), "${story.points} points".takeIf { story.points > 0 }).joinToString("   "),
+            Modifier.padding(top = 10.dp), style = meta(13, p.faint),
         )
         story.text?.let { html ->
             val blocks = remember(html) { Reader.comment(html) }
@@ -262,8 +264,8 @@ private fun TalkHeader(nav: Nav, s: TalkState, story: Story) {
             Spacer(Modifier.weight(1f))
             s.talk?.let {
                 Row(Modifier.offset(x = 24.dp).clip40().clickable(onClickLabel = "Refresh", onClick = s::refresh).padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (s.newCount > 0) Text("${s.newCount} new  ", style = term(12, p.violet, 600))
-                    Text(if (s.loading) "refreshing" else agoLong(it.fetchedAt), style = term(12, p.soft))
+                    if (s.newCount > 0) Text("${s.newCount} new  ", style = meta(13, p.violet, 600))
+                    Text(if (s.loading) "refreshing" else agoLong(it.fetchedAt), style = if (s.loading) term(12, p.soft) else meta(13, p.soft))
                     Icon(Icons.refresh, "Refresh", Modifier.padding(start = 7.dp).size(14.dp), tint = p.glow)
                 }
             }
@@ -321,14 +323,14 @@ private fun CommentRow(nav: Nav, s: TalkState, i: Int, modifier: Modifier) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(c.by ?: "[deleted]", style = ui(14, 600, if (byPoster) p.glow else p.soft), maxLines = 1)
-            if (byPoster) Text("OP", Modifier.padding(start = 6.dp), style = term(11, p.glow, 600))
-            Text(ago(c.time), Modifier.padding(start = 9.dp), style = term(12, p.faint))
+            if (byPoster) Text("OP", Modifier.padding(start = 6.dp), style = meta(11, p.glow, 600))
+            Text(ago(c.time), Modifier.padding(start = 9.dp), style = meta(13, p.faint))
             if (fresh) Box(Modifier.padding(start = 8.dp).size(6.dp).clip(CircleShape).background(p.violet).semantics { contentDescription = "New" })
             Spacer(Modifier.weight(1f))
             if (folded && c.size > 0) {
                 val inside = s.newWithin(i)
-                if (inside > 0) Text("$inside new  ", style = term(12, p.violet, 600))
-                Text("+${c.size}", style = term(12, p.glow, 500))
+                if (inside > 0) Text("$inside new  ", style = meta(13, p.violet, 600))
+                Text("+${c.size}", style = meta(13, p.glow, 500))
             }
         }
         val blocks = s.text(c)
@@ -423,7 +425,7 @@ private fun Stepper(s: TalkState, modifier: Modifier) {
             Text(
                 (if (s.lens == Lens.Find && s.find.isNotBlank()) "“${s.find.take(12)}”" else s.lens.label.lowercase()) + "  ${s.place}/${s.hits.size}",
                 Modifier.fillMaxHeight().clickable(onClickLabel = "Choose what to step through") { picking = !picking }.wrapContentHeight().padding(horizontal = 8.dp).widthIn(min = 108.dp),
-                style = term(13, if (s.lens == Lens.Threads) p.soft else p.glow, 500), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
+                style = meta(14, if (s.lens == Lens.Threads) p.soft else p.glow, 500), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
             )
             IconAction(Icons.down, "Next") { s.step(true) }
             Box(Modifier.size(1.dp, 22.dp).background(p.line))

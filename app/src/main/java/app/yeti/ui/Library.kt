@@ -37,36 +37,40 @@ fun LibraryPage(nav: Nav) {
             Pill("Saved", !history) { history = false }
             Pill("Read", history) { history = true }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-            if (!history) item(key = "pack") {
-                val top = nav.feed.page?.stories.orEmpty().take(30)
-                val label = nav.feed.query.feed.label
-                Row(
-                    Modifier.padding(horizontal = 14.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface)
-                        .clickable(enabled = packing == null && top.isNotEmpty()) { nav.repo.scope.launch { nav.repo.pack(top); nav.say("Ready to read offline") } }.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.download, null, Modifier.size(22.dp), tint = p.glow)
-                    Column(Modifier.padding(start = 14.dp)) {
-                        val now = packing
-                        Text(if (now == null) "Take ${top.size} stories offline" else "Packing ${now.done} of ${now.total}", style = ui(16, 500, p.ink))
-                        if (now == null) Text("Articles and discussions from $label, for flights and tunnels.", style = ui(14, color = p.soft))
-                        else {
-                            val cells = 24; val full = cells * now.done / now.total.coerceAtLeast(1)
-                            Text("[" + "#".repeat(full) + "·".repeat(cells - full) + "]", Modifier.clearAndSetSemantics { }, style = term(12, p.glow))
+        val list = remember(history) { androidx.compose.foundation.lazy.LazyListState() }
+        Steady(list) {
+            LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 24.dp)) {
+                topAnchor()
+                if (!history) item(key = "pack") {
+                    val top = nav.feed.page?.stories.orEmpty().take(30)
+                    val label = nav.feed.query.feed.label
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface)
+                            .clickable(enabled = packing == null && top.isNotEmpty()) { nav.repo.scope.launch { nav.repo.pack(top); nav.say("Ready to read offline") } }.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.download, null, Modifier.size(22.dp), tint = p.glow)
+                        Column(Modifier.padding(start = 14.dp)) {
+                            val now = packing
+                            Text(if (now == null) "Take ${top.size} stories offline" else "Packing ${now.done} of ${now.total}", style = ui(16, 500, p.ink))
+                            if (now == null) Text("Articles and discussions from $label, for flights and tunnels.", style = ui(14, color = p.soft))
+                            else {
+                                val cells = 24; val full = cells * now.done / now.total.coerceAtLeast(1)
+                                Text("[" + "#".repeat(full) + "·".repeat(cells - full) + "]", Modifier.clearAndSetSemantics { }, style = term(12, p.glow))
+                            }
                         }
                     }
                 }
-            }
-            if (all.orEmpty().size > 8) item(key = "filter") { PromptField(filter, { filter = it }, "filter", Modifier.padding(horizontal = 22.dp, vertical = 8.dp)) }
-            items(shown, key = { it.story.id }) { m ->
-                StoryRow(nav, m.story, m.copy(readAt = if (history) 0 else m.readAt), stories, null, note = if (history) "read ${agoLong(m.readAt)}" else null)
-            }
-            item(key = "end") {
-                if (all != null && shown.isEmpty()) Notice(
-                    if (filter.isNotBlank()) "No match" else if (history) "Nothing read yet" else "Nothing saved yet",
-                    if (history || filter.isNotBlank()) null else "Hold a story and tap Save. Saved stories work offline.", mood = Mood.Asleep,
-                ) else if (shown.isNotEmpty()) EndMark()
+                if (all.orEmpty().size > 8) item(key = "filter") { PromptField(filter, { filter = it }, "filter", Modifier.padding(horizontal = 22.dp, vertical = 8.dp)) }
+                items(shown, key = { it.story.id }) { m ->
+                    StoryRow(nav, m.story, m.copy(readAt = if (history) 0 else m.readAt), stories, null, note = if (history) "read ${agoLong(m.readAt)}" else null)
+                }
+                item(key = "end") {
+                    if (all != null && shown.isEmpty()) Notice(
+                        if (filter.isNotBlank()) "No match" else if (history) "Nothing read yet" else "Nothing saved yet",
+                        if (history || filter.isNotBlank()) null else "Hold a story and tap Save. Saved stories work offline.", mood = Mood.Asleep,
+                    ) else if (shown.isNotEmpty()) EndMark()
+                }
             }
         }
     }
@@ -106,7 +110,7 @@ fun ReadingControls(nav: Nav) {
 private fun Slide(label: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int, show: (Float) -> String, onChange: (Float) -> Unit) {
     val p = LocalPalette.current
     Column {
-        Row { Text(label, Modifier.weight(1f), style = ui(15, color = p.soft)); Text(show(value), style = term(13, p.ink)) }
+        Row { Text(label, Modifier.weight(1f), style = ui(15, color = p.soft)); Text(show(value), style = meta(14, p.ink)) }
         Slider(value, onChange, Modifier.semantics { contentDescription = label }, valueRange = range, steps = steps,
             colors = SliderDefaults.colors(activeTrackColor = p.glow, inactiveTrackColor = p.raised, thumbColor = p.glow, activeTickColor = p.glow, inactiveTickColor = p.raised))
     }
@@ -172,8 +176,8 @@ fun SettingsPage(nav: Nav) {
         }
         Column(Modifier.fillMaxWidth().padding(top = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Mascot(Mood.Asleep, Modifier.size(150.dp))
-            Text("yeti ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 14.dp), style = term(13, p.soft))
-            Text("free software, GPLv3", style = term(12, p.faint))
+            Text("yeti ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 14.dp), style = meta(14, p.soft))
+            Text("free software, GPLv3", style = meta(13, p.faint))
         }
     }
 }

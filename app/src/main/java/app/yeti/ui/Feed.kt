@@ -122,23 +122,25 @@ fun FeedPage(nav: Nav) {
             },
         ) {
             val stories = remember(s.page, s.memories) { s.page?.stories.orEmpty().filter { s.memories[it.id]?.hidden != true } }
-            LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(bottom = 24.dp)) {
-                item(key = "caption") { FeedCaption(s) }
-                if (s.query.feed == Feed.Missed) item(key = "span") { SpanPicker(s) }
-                if (s.query.feed == Feed.Archive) item(key = "day") { DayPicker(s) }
-                if (s.query.feed == Feed.Comments) {
-                    items(s.remarks, key = { it.id }) { RemarkRow(nav, it) }
-                } else items(stories, key = { it.id }) { story ->
-                    StoryRow(nav, story, s.memories[story.id], stories, onHide = { s.hide(story) }, modifier = Modifier.animateItem(fadeInSpec = null))
-                }
-                item(key = "end") {
-                    val empty = stories.isEmpty() && s.remarks.isEmpty() || s.query.feed != Feed.Comments && stories.isEmpty()
-                    when {
-                        s.loading && empty -> Loading("fetching ${s.query.feed.label.lowercase()}")
-                        s.error != null && empty -> Notice(s.error!!, "Saved stories still open without a connection.", "Try again", onAction = s::refresh)
-                        s.more -> Loading("more")
-                        s.page != null && stories.isEmpty() -> Notice("Nothing here", if (s.query.feed == Feed.Missed) "You're all caught up. He is resting." else null, mood = Mood.Asleep)
-                        !empty -> EndMark()
+            Steady(s.list) {
+                LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(bottom = 24.dp)) {
+                    item(key = "caption") { FeedCaption(s) }
+                    if (s.query.feed == Feed.Missed) item(key = "span") { SpanPicker(s) }
+                    if (s.query.feed == Feed.Archive) item(key = "day") { DayPicker(s) }
+                    if (s.query.feed == Feed.Comments) {
+                        items(s.remarks, key = { it.id }) { RemarkRow(nav, it) }
+                    } else items(stories, key = { it.id }) { story ->
+                        StoryRow(nav, story, s.memories[story.id], stories, onHide = { s.hide(story) }, modifier = Modifier.animateItem(fadeInSpec = null))
+                    }
+                    item(key = "end") {
+                        val empty = stories.isEmpty() && s.remarks.isEmpty() || s.query.feed != Feed.Comments && stories.isEmpty()
+                        when {
+                            s.loading && empty -> Loading("fetching ${s.query.feed.label.lowercase()}")
+                            s.error != null && empty -> Notice(s.error!!, "Saved stories still open without a connection.", "Try again", onAction = s::refresh)
+                            s.more -> Loading("more")
+                            s.page != null && stories.isEmpty() -> Notice("Nothing here", if (s.query.feed == Feed.Missed) "You're all caught up. He is resting." else null, mood = Mood.Asleep)
+                            !empty -> EndMark()
+                        }
                     }
                 }
             }
@@ -179,7 +181,7 @@ private fun FeedCaption(s: FeedState) {
         val at = s.page?.at
         if (at != null && !s.loading) {
             Row(Modifier.clip40().clickable(onClickLabel = "Refresh", onClick = s::refresh).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(agoLong(at), style = term(12, p.soft))
+                Text(agoLong(at), style = meta(13, p.soft))
                 Icon(Icons.refresh, "Refresh", Modifier.padding(start = 7.dp).size(14.dp), tint = p.glow)
             }
         }
@@ -252,10 +254,10 @@ fun StoryRow(nav: Nav, story: Story, memory: Memory?, list: List<Story>, onHide:
                 Text(story.title, style = reading(1f, 500, if (read) p.faint else p.ink, leading = 1.32f))
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (saved) Icon(Icons.saved, "Saved", Modifier.padding(end = 6.dp).size(12.dp), tint = p.glow)
-                    if (story.points > 0) Text("${story.points}", Modifier.semantics { contentDescription = plural(story.points, "point") }, style = term(12, if (read) p.faint else p.glow, 500))
+                    if (story.points > 0) Text("${story.points}", Modifier.semantics { contentDescription = plural(story.points, "point") }, style = meta(13, if (read) p.faint else p.glow, 500))
                     Text(
-                        listOfNotNull(story.host ?: story.by.takeIf { story.url == null }, note ?: ago(story.time)).joinToString("  "),
-                        Modifier.padding(start = if (story.points > 0) 10.dp else 0.dp), style = term(12, p.faint), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        listOfNotNull(story.host ?: story.by.takeIf { story.url == null }, note ?: ago(story.time)).joinToString("   "),
+                        Modifier.padding(start = if (story.points > 0) 10.dp else 0.dp), style = meta(13, p.faint), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -264,8 +266,8 @@ fun StoryRow(nav: Nav, story: Story, memory: Memory?, list: List<Story>, onHide:
                     .clearAndSetSemantics { contentDescription = plural(story.comments, "comment") + if (fresh > 0) ", $fresh new" else ""; role = Role.Button },
                 Arrangement.Center, Alignment.CenterHorizontally,
             ) {
-                Text(if (story.comments > 0) "${story.comments}" else "·", style = term(15, if (read) p.faint else p.soft, 500))
-                if (fresh > 0) Text("+$fresh", style = term(12, p.violet, 600))
+                Text(if (story.comments > 0) "${story.comments}" else "·", style = meta(15, if (read) p.faint else p.soft, 500))
+                if (fresh > 0) Text("+$fresh", style = meta(13, p.violet, 600))
             }
         }
     }
@@ -275,7 +277,7 @@ fun StoryRow(nav: Nav, story: Story, memory: Memory?, list: List<Story>, onHide:
 fun RemarkRow(nav: Nav, hit: CommentHit) {
     val p = LocalPalette.current
     Column(Modifier.fillMaxWidth().tapsHoldStill().clickable { nav.openItem(hit.id) }.padding(horizontal = 22.dp, vertical = 13.dp)) {
-        Text("${hit.by}  ${ago(hit.time)}", style = term(12, p.faint))
+        Text("${hit.by}   ${ago(hit.time)}", style = meta(13, p.faint))
         val text = remember(hit.id) { org.jsoup.Jsoup.parseBodyFragment(hit.html).text() }
         Text(text, Modifier.padding(vertical = 5.dp), style = reading(.94f, leading = 1.42f), maxLines = 5, overflow = TextOverflow.Ellipsis)
         Text(hit.storyTitle, style = ui(13, 500, p.soft), maxLines = 1, overflow = TextOverflow.Ellipsis)

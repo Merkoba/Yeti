@@ -93,6 +93,14 @@ class ScreensTest {
         rule.onAllNodes(hasText("Northwind", substring = true)).onFirst().performClick(); see("weather buoys"); shot("6-hiring")
     }
 
+    @Test fun slowSearchesStillOpenAtTheTop() {
+        launch(); hn.searchDelay = 1500
+        rule.onNodeWithText("Search").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("plotter"); rule.onNode(hasSetTextAction()).performImeAction()
+        rule.waitUntil(1400) { rule.onAllNodesWithContentDescription("Loading").fetchSemanticsNodes().isNotEmpty() }
+        see("Writing a compiler"); rule.onAllNodesWithText("Show HN: I taught a 1984 plotter", substring = true).onFirst().assertIsDisplayed()
+    }
+
     @Test fun searchPeekLibraryAndSettings() {
         launch()
         rule.onNodeWithText("A field guide to undersea cable repair ships").performTouchInput { longClick() }
@@ -185,6 +193,60 @@ class ScreensTest {
         rule.waitUntil(5000) { rule.onAllNodesWithContentDescription("Remove from saved").fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Config(shadows = [NoMagnifier::class])
+    @Test fun stoppingAScrollNeverSelectsText() {
+        launch(); tap("1984 plotter"); see("banana box")
+        val handles = SemanticsMatcher("selection handle") { n -> n.config.any { it.key.name == "SelectionHandleInfo" } }
+        val page = { rule.onAllNodes(hasScrollToIndexAction()).onLast() }
+        rule.mainClock.autoAdvance = false
+        fun hold() { page().performTouchInput { down(center) }; repeat(70) { rule.mainClock.advanceTimeByFrame() }; }
+        fun lift() { page().performTouchInput { up() }; repeat(10) { rule.mainClock.advanceTimeByFrame() } }
+
+        page().performTouchInput { swipe(center, center - androidx.compose.ui.geometry.Offset(0f, 300f), 60) }
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        hold(); assertEquals("a touch that stops a scroll", 0, rule.onAllNodes(handles).fetchSemanticsNodes().size); lift()
+
+        // The same touch on a page at rest does select.
+        repeat(60) { rule.mainClock.advanceTimeByFrame() }
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2))
+        hold(); lift(); assertTrue("a deliberate long press", rule.onAllNodes(handles).fetchSemanticsNodes().isNotEmpty())
+        rule.mainClock.autoAdvance = true
+    }
+
+    private fun webPage(): app.yeti.ui.WebPage {
+        fun find(v: android.view.View): app.yeti.ui.WebPage? =
+            v as? app.yeti.ui.WebPage ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+
+        var page: app.yeti.ui.WebPage? = null
+        rule.waitForIdle()
+        scenario.onActivity { page = find(it.window.decorView) }
+        return page!!
+    }
+
+    @Test fun webPagesIgnoreStoppingTouchesAndSurviveACrash() {
+        launch(); tap("1984 plotter"); see("banana box"); press("Original page")
+        val page = webPage()
+
+        fun holdSelects(): Boolean {
+            val t = android.os.SystemClock.uptimeMillis()
+            page.onTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, 50f, 50f, 0))
+            return !org.robolectric.Shadows.shadowOf(page as android.view.View).onLongClickListener.onLongClick(page) // Claimed long presses never reach the page.
+        }
+
+        scenario.onActivity {
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2))
+            assertTrue("at rest", holdSelects())
+            page.scrollTo(0, 400); assertFalse("just after moving", holdSelects())
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2))
+            assertTrue("at rest again", holdSelects())
+            assertTrue(org.robolectric.Shadows.shadowOf(page).webViewClient.onRenderProcessGone(
+                page, object : android.webkit.RenderProcessGoneDetail() { override fun didCrash() = false; override fun rendererPriorityAtExit() = 0 },
+            ))
+        }
+        see("This page stopped working"); tap("Reload"); rule.waitForIdle()
+        assertNotSame(page, webPage())
+    }
+
     @Test fun replying() {
         hn.cookie = "user=ada&x"
         launch()
@@ -196,4 +258,13 @@ class ScreensTest {
         rule.onNodeWithText("Post").performClick(); see("Posted")
         assertTrue(hn.posted.single().contains("Same%20here."))
     }
+}
+
+/** The magnifier over a text selection needs a real screen, and crashes without one. */
+@org.robolectric.annotation.Implements(android.widget.Magnifier::class)
+class NoMagnifier {
+    @org.robolectric.annotation.Implementation fun show(x: Float, y: Float) = Unit
+    @org.robolectric.annotation.Implementation fun show(x: Float, y: Float, magnifierX: Float, magnifierY: Float) = Unit
+    @org.robolectric.annotation.Implementation fun update() = Unit
+    @org.robolectric.annotation.Implementation fun dismiss() = Unit
 }

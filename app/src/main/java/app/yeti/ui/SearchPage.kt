@@ -97,23 +97,26 @@ fun SearchPage(nav: Nav) {
             Box(Modifier.padding(vertical = 8.dp).size(1.dp, 24.dp).background(p.line))
             listOf(Span.Day, Span.Week, Span.Month, Span.Year).forEach { d -> Pill(d.label, s.span == d) { s.set(span = if (s.span == d) null else d) } }
         } else Spacer(Modifier.height(10.dp))
-        LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(bottom = 24.dp)) {
-            if (s.ran == null) {
-                items(recent) { r ->
-                    Row(Modifier.fillMaxWidth().clickable { s.query = r; s.run() }.padding(horizontal = 22.dp, vertical = 14.dp)) {
-                        Text("$ ", style = term(15, p.faint)); Text(r, style = term(15, p.soft), maxLines = 1)
+        Steady(s.list) {
+            LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(bottom = 24.dp)) {
+                topAnchor()
+                if (s.ran == null) {
+                    items(recent) { r ->
+                        Row(Modifier.fillMaxWidth().clickable { s.query = r; s.run() }.padding(horizontal = 22.dp, vertical = 14.dp)) {
+                            Text("$ ", style = term(15, p.faint)); Text(r, style = meta(16, p.soft), maxLines = 1)
+                        }
                     }
+                    item { Text("by:pg  posts by one person\nsite:lwn.net  from one website\n#8863  straight to an item\nPaste any link to see where it was discussed.", Modifier.padding(22.dp), style = meta(14, p.faint).copy(lineHeight = ui(20).lineHeight)) }
                 }
-                item { Text("by:pg  posts by one person\nsite:lwn.net  from one website\n#8863  straight to an item\nPaste any link to see where it was discussed.", Modifier.padding(22.dp), style = term(13, p.faint).copy(lineHeight = ui(20).lineHeight)) }
-            }
-            items(s.stories, key = { it.id }) { StoryRow(nav, it, s.memories[it.id], s.stories, null) }
-            items(s.remarks, key = { -it.id }) { RemarkRow(nav, it) }
-            item(key = "end") {
-                when {
-                    s.loading -> Loading("searching")
-                    s.error != null -> Notice(s.error!!, null, "Try again", onAction = s::run)
-                    s.ran != null && s.empty -> Notice(if (s.isLink) "Not discussed yet" else "No results", if (s.isLink) "Nobody has posted this link." else "Try fewer words, or a longer time span.", mood = Mood.Asleep)
-                    !s.empty -> EndMark()
+                items(s.stories, key = { it.id }) { StoryRow(nav, it, s.memories[it.id], s.stories, null) }
+                items(s.remarks, key = { -it.id }) { RemarkRow(nav, it) }
+                item(key = "end") {
+                    when {
+                        s.loading -> Loading("searching")
+                        s.error != null -> Notice(s.error!!, null, "Try again", onAction = s::run)
+                        s.ran != null && s.empty -> Notice(if (s.isLink) "Not discussed yet" else "No results", if (s.isLink) "Nobody has posted this link." else "Try fewer words, or a longer time span.", mood = Mood.Asleep)
+                        !s.empty -> EndMark()
+                    }
                 }
             }
         }

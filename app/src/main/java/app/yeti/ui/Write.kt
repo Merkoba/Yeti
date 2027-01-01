@@ -155,10 +155,10 @@ fun PromptField(value: String, onChange: (String) -> Unit, hint: String, modifie
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface).heightIn(min = 50.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(">", Modifier.padding(end = 10.dp), style = term(16, p.glow, 600))
         BasicTextField(
-            value, onChange, Modifier.weight(1f).padding(vertical = 12.dp).focusRequester(focus), singleLine = true, textStyle = term(15, p.ink), cursorBrush = SolidColor(p.glow),
+            value, onChange, Modifier.weight(1f).padding(vertical = 12.dp).focusRequester(focus), singleLine = true, textStyle = meta(15, p.ink), cursorBrush = SolidColor(p.glow),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keys?.hide(); onDone() }),
-            decorationBox = { inner -> if (value.isEmpty()) Text(hint, style = term(15, p.faint), maxLines = 1); inner() },
+            decorationBox = { inner -> if (value.isEmpty()) Text(hint, style = meta(15, p.faint), maxLines = 1); inner() },
         )
         if (value.isNotEmpty()) IconAction(Icons.close, "Clear", size = 18.dp) { onChange("") }
     }

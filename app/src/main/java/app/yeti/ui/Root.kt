@@ -127,14 +127,18 @@ private fun RowScope.TabButton(nav: Nav, tab: Tab, icon: ImageVector) {
 private fun SheetHost(nav: Nav, sheet: Sheet) {
     val p = LocalPalette.current
     ModalBottomSheet({ nav.sheet = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = p.surface) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 14.dp)) {
+        val scroll = rememberScrollState()
+
+        Column(Modifier.verticalScroll(scroll).padding(bottom = 14.dp)) {
             when (sheet) {
                 is Sheet.Peek -> PeekSheet(nav, sheet.story, sheet.onHide)
                 is Sheet.OnStory -> StorySheet(nav, sheet.story)
                 is Sheet.OnComment -> CommentSheet(nav, sheet.talk, sheet.index)
                 is Sheet.OnLink -> LinkActions(nav, sheet.url)
-                is Sheet.Select -> SelectionContainer {
-                    Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) { Reader.comment(sheet.html).forEach { BlockView(it) } }
+                is Sheet.Select -> Steady(scroll) {
+                    SelectionContainer {
+                        Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) { Reader.comment(sheet.html).forEach { BlockView(it) } }
+                    }
                 }
             }
         }
@@ -163,7 +167,7 @@ private fun PeekSheet(nav: Nav, story: Story, onHide: (() -> Unit)?) {
     }
     Column(Modifier.padding(horizontal = 24.dp)) {
         Text(story.title, style = reading(1.15f, 600, leading = 1.28f))
-        Text(listOfNotNull(story.host, story.by, ago(story.time)).joinToString("  "), Modifier.padding(top = 6.dp), style = term(12, p.faint))
+        Text(listOfNotNull(story.host, story.by, ago(story.time)).joinToString("   "), Modifier.padding(top = 6.dp), style = meta(13, p.faint))
         val d = talk
         when {
             d == null -> Loading("peeking")
