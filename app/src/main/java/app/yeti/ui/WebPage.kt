@@ -29,7 +29,7 @@ class WebPage(context: Context, url: String, openItem: (Long) -> Unit, onProgres
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val to = request.url.toString()
-                hnItemId(to)?.let { openItem(it); return true }
+                hnItemId(to)?.let { openItem(it); return true } // Other HN pages may be here on purpose, such as a profile.
                 // Pages may not launch other apps on their own.
                 return request.url.scheme !in setOf("http", "https")
             }

@@ -86,4 +86,32 @@ fun hostOf(url: String): String? = hostPattern.find(url)?.groupValues?.get(1)?.l
 fun hnItemId(text: String): Long? =
     Regex("""news\.ycombinator\.com/(?:item|reply)\?(?:[^\s]*&)?id=(\d+)""").find(text)?.groupValues?.get(1)?.toLongOrNull()
 
+/** A Hacker News address, as the place in Yeti that shows the same thing. */
+sealed interface HnLink {
+    data class Item(val id: Long) : HnLink
+    data class Section(val feed: Feed, val day: java.time.LocalDate? = null) : HnLink
+    data class Person(val name: String) : HnLink
+    data class Site(val host: String) : HnLink
+}
+
+fun hnLink(url: String): HnLink? {
+    hnItemId(url)?.let { return HnLink.Item(it) }
+    if (hostOf(url) != "news.ycombinator.com") return null
+    val path = url.substringAfter("ycombinator.com", "").substringBefore('?').substringBefore('#').trim('/')
+    fun arg(k: String) = Regex("[?&]$k=([^&#\\s]+)").find(url)?.groupValues?.get(1)?.let { java.net.URLDecoder.decode(it, "UTF-8") }
+    return when (path) {
+        "", "news" -> HnLink.Section(Feed.Top)
+        "newest" -> HnLink.Section(Feed.New)
+        "best" -> HnLink.Section(Feed.Best)
+        "ask" -> HnLink.Section(Feed.Ask)
+        "show" -> HnLink.Section(Feed.Show)
+        "jobs" -> HnLink.Section(Feed.Jobs)
+        "newcomments" -> HnLink.Section(Feed.Comments)
+        "front" -> HnLink.Section(Feed.Archive, arg("day")?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() })
+        "user", "threads", "submitted" -> arg("id")?.let { HnLink.Person(it) }
+        "from" -> arg("site")?.let { HnLink.Site(it) }
+        else -> null
+    }
+}
+
 fun now(): Long = System.currentTimeMillis() / 1000

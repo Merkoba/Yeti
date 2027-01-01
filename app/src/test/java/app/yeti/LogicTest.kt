@@ -147,6 +147,32 @@ class LogicTest {
         assertTrue("\n  inkwell:\n  That's a lovely trick." in t)
     }
 
+    @Test fun hackerNewsAddressesHaveAPlaceInYeti() {
+        val hn = "https://news.ycombinator.com"
+        assertEquals(HnLink.Item(7), hnLink("$hn/item?id=7"))
+        assertEquals(HnLink.Section(Feed.Top), hnLink(hn)); assertEquals(HnLink.Section(Feed.Top), hnLink("$hn/"))
+        assertEquals(HnLink.Section(Feed.New), hnLink("http://news.ycombinator.com/newest?next=1"))
+        assertEquals(HnLink.Section(Feed.Archive, java.time.LocalDate.of(2020, 2, 29)), hnLink("$hn/front?day=2020-02-29"))
+        assertEquals(HnLink.Person("pg"), hnLink("$hn/user?id=pg"))
+        assertEquals(HnLink.Site("lwn.net"), hnLink("$hn/from?site=lwn.net"))
+        listOf("$hn/login", "$hn/user", "https://example.com/news").forEach { assertNull(it, hnLink(it)) }
+    }
+
+    @Test fun foldsAreKeptPerStory() {
+        repo.store.setFolds(1, listOf(5, 6)); repo.store.setFolds(2, listOf(9)); repo.store.setFolds(2, emptyList())
+        assertEquals(setOf(5L, 6L), repo.store.folds(1)); assertEquals(emptySet<Long>(), repo.store.folds(2))
+    }
+
+    @Test fun updatingFromVersionOneKeepsYourStories() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        repo.store.update(Story(5, "Kept")) { it.copy(savedAt = 1) }
+        repo.store.writableDatabase.apply { execSQL("DROP TABLE fold"); version = 1 }
+        repo.store.close()
+        val again = Store(app)
+        again.setFolds(5, listOf(8))
+        assertEquals("Kept", again.saved().single().story.title); assertEquals(setOf(8L), again.folds(5))
+    }
+
     @Test fun hackerNewsLinksAreRecognised() {
         assertEquals(42L, hnItemId("https://news.ycombinator.com/item?id=42#43"))
         assertEquals(42L, hnItemId("see http://news.ycombinator.com/item?p=2&id=42"))

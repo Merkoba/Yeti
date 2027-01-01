@@ -7,6 +7,13 @@ import kotlinx.serialization.Serializable
 enum class Shade(val label: String) { Dusk("Dusk"), Night("Night"), Black("Black") }
 enum class Face(val label: String) { Literata("Literata"), Figtree("Figtree"), Hyperlegible("Hyperlegible"), System("System") }
 
+/** How articles and links open. */
+enum class Links(val label: String, val blurb: String) {
+    Reader("Reader", "Clean text in Yeti. Switch a site to its original page once and Yeti remembers."),
+    Web("Web page", "The original page, inside Yeti."),
+    Browser("Browser", "Your own browser, with its logins and ad blocker."),
+}
+
 @Serializable
 data class Settings(
     val shade: Shade = Shade.Night,
@@ -17,8 +24,9 @@ data class Settings(
     val images: Boolean = true,
     /** Tapping a story opens its article page; otherwise its discussion. */
     val articleFirst: Boolean = true,
-    /** Open links as clean text when possible; otherwise as web pages. */
-    val readerFirst: Boolean = true,
+    val links: Links = Links.Reader,
+    /** Sites where you switched away from reader view, so they open as web pages from then on. */
+    val webHosts: Set<String> = emptySet(),
     val volumeKeys: Boolean = true,
     val keepAwake: Boolean = true,
     val recent: List<String> = emptyList(),

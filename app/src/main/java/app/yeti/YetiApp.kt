@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); nav.onIntent(intent) }
 
     override fun onStart() { super.onStart(); nav.repo.onForeground() }
-    override fun onStop() { super.onStop(); nav.repo.onBackground() }
+    override fun onStop() { super.onStop(); nav.savePlaces(); nav.repo.onBackground() }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val forward = when (event.keyCode) {

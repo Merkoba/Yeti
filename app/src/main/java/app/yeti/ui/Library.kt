@@ -142,16 +142,24 @@ fun SettingsPage(nav: Nav) {
             ReadingControls(nav)
             Text("The quick brown yeti jumps over the lazy comment thread, then sits down to read it properly.", Modifier.padding(top = 10.dp), style = reading())
         }
+        Section("links")
+        Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 8.dp)) {
+            Text("Open articles and links in", style = ui(16, color = p.ink))
+            Row(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(8.dp)) { Links.entries.forEach { l -> Pill(l.label, s.links == l) { edit { it.copy(links = l) } } } }
+            Text(s.links.blurb, style = ui(14, color = p.faint))
+        }
+        if (s.links == Links.Reader && s.webHosts.isNotEmpty()) ActionRow(Icons.web, "Forget ${plural(s.webHosts.size, "site")} shown as web pages") { edit { it.copy(webHosts = emptySet()) } }
+        ActionRow(Icons.external, "Open Hacker News links in Yeti") { nav.openLinkSettings() }
+        Text("Android asks you to allow this yourself. Turn on supported links, then add news.ycombinator.com.", Modifier.padding(start = 63.dp, end = 22.dp), style = ui(14, color = p.faint))
         Section("behaviour")
         Toggle("Open the article first", "Tapping a title opens the article. The comment count always opens the discussion.", s.articleFirst) { v -> edit { it.copy(articleFirst = v) } }
-        Toggle("Reader view", "Show links as clean text when possible.", s.readerFirst) { v -> edit { it.copy(readerFirst = v) } }
         Toggle("Pictures in articles", null, s.images) { v -> edit { it.copy(images = v) } }
         Toggle("Volume keys turn pages", "In a discussion they step between threads.", s.volumeKeys) { v -> edit { it.copy(volumeKeys = v) } }
         Toggle("Keep the screen on while reading", null, s.keepAwake) { v -> edit { it.copy(keepAwake = v) } }
         Section("account")
         if (user == null) ActionRow(Icons.person, "Log in to Hacker News") { nav.withLogin { } }
         else {
-            ActionRow(Icons.person, "Your profile, $user") { nav.push(LinkScreen(nav, nav.scopeForPages, "https://news.ycombinator.com/user?id=$user").also { it.article.web = true }) }
+            ActionRow(Icons.person, "Your profile, $user") { nav.push(LinkScreen(nav, nav.scopeForPages, "https://news.ycombinator.com/user?id=$user").also { it.article.showWeb(true) }) }
             ActionRow(Icons.pen, "Submit a story") { nav.submit() }
             ActionRow(Icons.close, "Log out") { nav.repo.account.logOut() }
         }

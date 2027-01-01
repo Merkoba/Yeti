@@ -35,7 +35,23 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="news.ycombinator.com" android:path="/item" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="news.ycombinator.com" />
+                <data android:path="/" />
+                <data android:path="/item" />
+                <data android:path="/news" />
+                <data android:path="/newest" />
+                <data android:path="/best" />
+                <data android:path="/ask" />
+                <data android:path="/show" />
+                <data android:path="/jobs" />
+                <data android:path="/front" />
+                <data android:path="/newcomments" />
+                <data android:path="/user" />
+                <data android:path="/threads" />
+                <data android:path="/submitted" />
+                <data android:path="/from" />
             </intent-filter>
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />

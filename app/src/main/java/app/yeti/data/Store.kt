@@ -11,7 +11,7 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 /** Small facts live in SQLite; whole threads and articles are gzipped files, since they can be megabytes. */
-class Store(context: Context) : SQLiteOpenHelper(context, "yeti.db", null, 1) {
+class Store(context: Context) : SQLiteOpenHelper(context, "yeti.db", null, 2) {
     private val dir = File(context.filesDir, "offline").apply { mkdirs() }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -25,10 +25,22 @@ class Store(context: Context) : SQLiteOpenHelper(context, "yeti.db", null, 1) {
         db.execSQL("CREATE INDEX story_saved ON story(saved_at)")
         db.execSQL("CREATE TABLE voted(id INTEGER PRIMARY KEY)")
         db.execSQL("CREATE TABLE star(id INTEGER PRIMARY KEY)")
+        db.execSQL(FOLD)
         db.execSQL("CREATE TABLE draft(key TEXT PRIMARY KEY, text TEXT NOT NULL)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) { if (old < 2) db.execSQL(FOLD) }
+
+    /** The comments you folded in a story. */
+    fun folds(story: Long): Set<Long> = readableDatabase.rawQuery("SELECT ids FROM fold WHERE story=?", arrayOf("$story"))
+        .use { c -> if (c.moveToFirst()) c.getString(0).split(',').mapNotNullTo(HashSet()) { it.toLongOrNull() } else emptySet() }
+
+    fun setFolds(story: Long, ids: Collection<Long>) {
+        if (ids.isEmpty()) writableDatabase.delete("fold", "story=?", arrayOf("$story"))
+        else writableDatabase.execSQL("INSERT OR REPLACE INTO fold VALUES(?,?)", arrayOf<Any>(story, ids.joinToString(",")))
+    }
+
+    private companion object { const val FOLD = "CREATE TABLE fold(story INTEGER PRIMARY KEY, ids TEXT NOT NULL)" }
 
     // --- Story memory ----------------------------------------------------------------------
 
@@ -62,6 +74,7 @@ class Store(context: Context) : SQLiteOpenHelper(context, "yeti.db", null, 1) {
     }
 
     fun clearHistory() {
+        writableDatabase.execSQL("DELETE FROM fold")
         writableDatabase.execSQL("DELETE FROM story WHERE saved_at=0 AND hidden=0")
         writableDatabase.execSQL("UPDATE story SET read_at=0")
     }

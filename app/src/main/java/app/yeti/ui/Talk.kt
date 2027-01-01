@@ -115,6 +115,7 @@ class TalkState(private val nav: Nav, private val scope: CoroutineScope, private
         }
         val memory = withContext(Dispatchers.IO) { repo.store.memory(d.story.id) }
         base = withContext(Dispatchers.IO) { repo.visit(d) }
+        if (first) withContext(Dispatchers.IO) { repo.store.folds(d.story.id) }.forEach { collapsed[it] = Unit }
         blocks = b; plain = t; story = d.story; talk = d
         val target = if (first) focus.takeIf { it > 0 && it != d.story.id } ?: memory?.commentPos ?: 0 else at ?: 0
         if (target > 0) {
@@ -177,6 +178,14 @@ class TalkState(private val nav: Nav, private val scope: CoroutineScope, private
         }
     }
 
+    /** Folds the whole thread you're in, however deep. The next one is then right below. */
+    fun foldThread() {
+        val i = current() ?: return
+        toggle(ancestors(i).lastOrNull() ?: i)
+    }
+
+    fun newWithin(i: Int): Int = (i + 1..i + comments[i].size).count { isNew(comments[it]) }
+
     fun toggleSkim() {
         val at = current()?.let { i -> ancestors(i).lastOrNull() ?: i }
         skim = !skim
@@ -187,7 +196,9 @@ class TalkState(private val nav: Nav, private val scope: CoroutineScope, private
     fun savePlace() {
         val s = talk?.story ?: return
         val here = current()?.let { comments[it].id } ?: 0
-        repo.scope.launch { repo.change(s) { it.copy(commentPos = here) } }
+        // Skimming folds everything, which isn't a choice about any one thread.
+        val folds = comments.filter { it.id in collapsed && !(skim && it.depth == 0) }.map { it.id }
+        repo.scope.launch { repo.change(s) { it.copy(commentPos = here) }; repo.store.setFolds(s.id, folds) }
     }
 }
 
@@ -271,6 +282,7 @@ private fun CommentRow(nav: Nav, s: TalkState, i: Int, modifier: Modifier) {
     val leftPx = with(LocalDensity.current) { margin.toPx() }
     val fresh = s.isNew(c)
     val flashing = s.flash == c.id
+    val byPoster = c.by != null && c.by == s.story?.by
     var lit by remember { mutableStateOf(false) }
     LaunchedEffect(flashing) { if (flashing) { lit = true; delay(500); lit = false } }
     val wash by animateFloatAsState(if (lit) .16f else 0f, tween(if (lit) 80 else 900), label = "flash")
@@ -278,6 +290,7 @@ private fun CommentRow(nav: Nav, s: TalkState, i: Int, modifier: Modifier) {
     Column(
         modifier.fillMaxWidth()
             .drawBehind {
+                if (byPoster) drawRect(p.glow.copy(alpha = .055f), Offset(leftPx + indent * railPx - 8.dp.toPx(), 2.dp.toPx()), Size(size.width, size.height - 4.dp.toPx()))
                 if (wash > 0) drawRect(p.glow.copy(alpha = wash))
                 if (c.depth == 0) drawLine(p.line, Offset(leftPx, 0f), Offset(size.width - leftPx, 0f), 1.dp.toPx())
                 for (d in 0 until indent) {
@@ -302,14 +315,17 @@ private fun CommentRow(nav: Nav, s: TalkState, i: Int, modifier: Modifier) {
             }
             .padding(start = margin + RAIL * indent, end = margin, top = if (c.depth == 0) 16.dp else 9.dp, bottom = if (folded) 14.dp else 9.dp),
     ) {
-        val op = c.by != null && c.by == s.story?.by
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(c.by ?: "[deleted]", style = ui(14, 600, if (op) p.glow else p.soft), maxLines = 1)
-            if (op) Text("OP", Modifier.padding(start = 6.dp), style = term(11, p.glow, 600))
+            Text(c.by ?: "[deleted]", style = ui(14, 600, if (byPoster) p.glow else p.soft), maxLines = 1)
+            if (byPoster) Text("OP", Modifier.padding(start = 6.dp), style = term(11, p.glow, 600))
             Text(ago(c.time), Modifier.padding(start = 9.dp), style = term(12, p.faint))
             if (fresh) Box(Modifier.padding(start = 8.dp).size(6.dp).clip(CircleShape).background(p.violet).semantics { contentDescription = "New" })
             Spacer(Modifier.weight(1f))
-            if (folded && c.size > 0) Text("+${c.size}", style = term(12, p.glow, 500))
+            if (folded && c.size > 0) {
+                val inside = s.newWithin(i)
+                if (inside > 0) Text("$inside new  ", style = term(12, p.violet, 600))
+                Text("+${c.size}", style = term(12, p.glow, 500))
+            }
         }
         val blocks = s.text(c)
         if (folded) {
@@ -321,7 +337,8 @@ private fun CommentRow(nav: Nav, s: TalkState, i: Int, modifier: Modifier) {
 
 /**
  * The whole thread as a strip: one tick per comment, spaced by length and indented by depth.
- * Orange marks what the current lens is looking for, violet what's new since your last visit. Drag to travel.
+ * Orange marks what the current lens is looking for, violet what's new since your last visit.
+ * While stepping through threads, orange marks the poster's own comments. Drag to travel.
  */
 @Composable
 private fun ThreadMap(s: TalkState, modifier: Modifier) {
@@ -376,7 +393,7 @@ private fun ThreadMap(s: TalkState, modifier: Modifier) {
             val hit = i in hits
             val y = (sums[k] + sums[k + 1]) / 2 / total * size.height
             val x = 7.dp.toPx() + c.depth.coerceAtMost(6) * 1.4.dp.toPx()
-            val color = when { hit && s.lens != Lens.New && bright -> p.glow; s.isNew(c) -> p.violet; c.depth == 0 -> p.soft.copy(alpha = strength); else -> p.faint.copy(alpha = strength * .6f) }
+            val color = when { hit && s.lens != Lens.New && bright -> p.glow; s.isNew(c) -> p.violet; !bright && c.by != null && c.by == s.story?.by -> p.glow.copy(alpha = strength); c.depth == 0 -> p.soft.copy(alpha = strength); else -> p.faint.copy(alpha = strength * .6f) }
             drawLine(color, Offset(x, y), Offset(size.width - 5.dp.toPx(), y), if (hit && bright) 2.dp.toPx() else 1.dp.toPx())
         }
     }
@@ -405,6 +422,8 @@ private fun Stepper(s: TalkState, modifier: Modifier) {
                 style = term(13, if (s.lens == Lens.Threads) p.soft else p.glow, 500), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
             )
             IconAction(Icons.down, "Next") { s.step(true) }
+            Box(Modifier.size(1.dp, 22.dp).background(p.line))
+            IconAction(Icons.fold, "Fold this thread") { s.foldThread() }
         }
     }
 }

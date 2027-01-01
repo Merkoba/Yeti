@@ -36,7 +36,7 @@ import java.io.IOException
 class ArticleState(private val nav: Nav, private val scope: CoroutineScope, val url: String, private val story: Story?) {
     var article by mutableStateOf<Article?>(null); private set
     var error by mutableStateOf<String?>(null); private set
-    var web by mutableStateOf(!nav.repo.prefs.value.readerFirst || skipsReader(url))
+    var web by mutableStateOf(nav.repo.prefs.value.let { it.links == Links.Web || hostOf(url) in it.webHosts } || skipsReader(url)); private set
     var webProgress by mutableIntStateOf(0)
     val list = LazyListState()
     var page: WebPage? = null
@@ -64,7 +64,14 @@ class ArticleState(private val nav: Nav, private val scope: CoroutineScope, val 
         }
     }
 
-    fun toggleWeb() { web = !web; if (!web && article == null) { started = true; load() } }
+    /** Switching is remembered for the site. When web pages are the default there's nothing to remember. */
+    fun toggleWeb() {
+        val host = hostOf(url)
+        if (host != null && nav.repo.prefs.value.links != Links.Web) nav.repo.prefs.edit { it.copy(webHosts = if (!web) it.webHosts + host else it.webHosts - host) }
+        showWeb(!web)
+    }
+
+    fun showWeb(on: Boolean) { web = on; if (!web && article == null) { started = true; load() } }
 
     fun markRead() { story?.let { s -> nav.repo.scope.launch { nav.repo.change(s) { it.copy(readAt = now()) } } } }
 
@@ -95,14 +102,18 @@ class StoryScreen(private val nav: Nav, parent: CoroutineScope, id: Long, story:
     val talk = TalkState(nav, scope, id, story)
     private val known = mutableMapOf<String, ArticleState>()
     val article: ArticleState? get() = talk.story?.let { s -> s.url?.let { known.getOrPut(it) { ArticleState(nav, scope, it, s) } } }
-    val pager = PagerState(if (article) 0 else if (story?.url != null) 1 else 0) { if (talk.story?.url != null) 2 else 1 }
+    /** With links set to open in the browser, the story here is only its discussion. */
+    private val outside = nav.repo.prefs.value.links == Links.Browser
+    val hasArticle get() = !outside && talk.story?.url != null
+    val pager = PagerState(if (!article && hasArticle) 1 else 0) { if (hasArticle) 2 else 1 }
     /** Opened from a bare id: once we learn it has an article, stay on the discussion. */
     var settled by mutableStateOf(story != null)
     val onArticle get() = pager.pageCount == 2 && pager.currentPage == 0
     val next: Story? get() = siblings.indexOfFirst { it.id == talk.story?.id }.takeIf { it >= 0 }?.let { siblings.getOrNull(it + 1) }
 
     override fun step(forward: Boolean) = if (onArticle) article?.step(forward) == true else talk.step(forward)
-    override fun close() { talk.savePlace(); known.values.forEach { it.savePlace(); it.close() }; super.close() }
+    fun savePlace() { talk.savePlace(); known.values.forEach { it.savePlace() } }
+    override fun close() { savePlace(); known.values.forEach { it.close() }; super.close() }
 }
 
 /** A link opened from a comment or an article. */
@@ -152,7 +163,7 @@ fun StoryPage(nav: Nav, s: StoryScreen) {
     val scope = rememberCoroutineScope()
     val story = s.talk.story
     KeepAwake()
-    LaunchedEffect(story != null) { if (story != null && !s.settled) { if (story.url != null) s.pager.scrollToPage(1); s.settled = true } }
+    LaunchedEffect(story != null) { if (story != null && !s.settled) { if (s.hasArticle) s.pager.scrollToPage(1); s.settled = true } }
     LaunchedEffect(s.pager.currentPage) { bars.shown = true }
     Box(Modifier.fillMaxSize().background(p.ground).nestedScroll(bars)) {
         // Web pages need sideways swipes for themselves.
@@ -168,8 +179,9 @@ fun StoryPage(nav: Nav, s: StoryScreen) {
             if (s.pager.pageCount == 2) {
                 PageTab("Article", s.pager.currentPage == 0) { scope.launch { s.pager.animateScrollToPage(0) } }
                 PageTab("Discussion", s.pager.currentPage == 1, story?.comments) { scope.launch { s.pager.animateScrollToPage(1) } }
-            }
+            } else if (story?.url != null) PageTab("Discussion", true, story.comments) {}
             Spacer(Modifier.weight(1f))
+            if (story?.url != null && !s.hasArticle) IconAction(Icons.external, "Open article in browser", size = 20.dp) { nav.openArticleOutside(story) }
             if (s.onArticle) s.article?.let { WebToggle(it) }
             else IconAction(Icons.copy, "Copy thread link", size = 20.dp, enabled = story != null) { nav.copy(threadUrl(story!!.id), "Thread link copied") }
             IconAction(Icons.more, "More", enabled = story != null) { nav.sheet = Sheet.OnStory(story!!) }

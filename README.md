@@ -22,7 +22,7 @@ A story is one thing with two pages: the article and its discussion. Swipe betwe
 
 ### Read
 
-- **Reader view** turns articles into clean text. The original page is one tap away
+- **Reader view** turns articles into clean text. Switch a site to its original page once and Yeti remembers. Or have everything open as web pages, or in your own browser
 - Literata, Figtree, Atkinson Hyperlegible or your system font, with size, line spacing and margins
 - Three dark shades: Dusk, Night and Black
 - Stories you open are dimmed in the lists and collected under **Library > Read**, so you can find them again
@@ -33,6 +33,8 @@ A story is one thing with two pages: the article and its discussion. Swipe betwe
 
 - The **stepper** jumps between threads. Tap its label to step through new comments, the author's replies, links or a word instead
 - The **map** on the right edge shows the whole thread, with matches in orange and new comments in purple. Drag it to travel
+- The poster's own comments are tinted, and marked on the map
+- Fold any branch with a tap, or the whole thread you're in with the button on the stepper. Folds are kept, and show how many new comments are inside
 - **Top comments only** folds every thread to its first comment
 - Copy the thread's link with one tap, or the whole thread as text from the menu
 
@@ -60,6 +62,10 @@ Newest first, always. Stories or comments, over any time span.
 
 You can also share a link to Yeti from another app to find its discussions.
 
+### Open links from other apps
+
+Yeti can open Hacker News links: items, sections, days, users and sites. Android only lets a site's owner claim its links automatically, so you have to allow it once. **Settings > Open Hacker News links in Yeti** takes you there. Back then returns to the app you came from.
+
 ### Post
 
 Log in to vote, comment and submit. You log in on Hacker News's own page, so Yeti never sees your password. Unfinished replies are kept as drafts.
@@ -83,11 +89,12 @@ Log in to vote, comment and submit. You log in on Hacker News's own page, so Yet
 - Hacker News has no official way to post from apps. Yeti uses the website's own forms, so a change to the site can break voting and posting until Yeti is updated.
 - Some sites block readers or need JavaScript. Yeti offers the original page instead.
 - An opened discussion stays as it was until you refresh it, unless the list already shows newer comments.
-- To open Hacker News links in Yeti, allow it under **Open by default** in Android's settings for the app.
 
-## Requirements
+## Install
 
-Android 8.0 or newer.
+Download the APK from the [latest release](https://github.com/Merkoba/Yeti/releases/latest) and open it on your phone. Yeti needs Android 8.0 or newer.
+
+New versions install over the old one and keep what you've saved.
 
 ## Build
 
@@ -129,6 +136,8 @@ The APK is written to `app/build/outputs/apk/release/`. It is signed with a debu
 - `keystore.properties`: one line, `password=...`, used for both the keystore and the key
 
 Git ignores both. The originals are in the `yeti` folder of the private `madprops/keys` repository. Android only installs an update signed with the same key as the installed app.
+
+Every version is published as a [GitHub release](https://github.com/Merkoba/Yeti/releases) with its APK. The steps are in [AGENTS.md](AGENTS.md).
 
 ## How it's made
 

@@ -43,6 +43,7 @@ sealed interface Sheet {
 @Composable
 fun Root(nav: Nav) {
     val settings by nav.repo.prefs.flow.collectAsState()
+    val activity = androidx.activity.compose.LocalActivity.current
     YetiTheme(settings) {
         val p = LocalPalette.current
         CompositionLocalProvider(LocalLinks provides remember(nav) { nav::openLink }, LocalRecent provides settings.recent) {
@@ -73,7 +74,10 @@ fun Root(nav: Nav) {
                     is LinkScreen -> t.article.takeIf { it.web }?.page
                     else -> null
                 }
-                if (web?.canGoBack() == true) web.goBack() else if (nav.stack.isNotEmpty()) nav.pop() else nav.tab = Tab.Stories
+                val top = nav.stack.lastOrNull()
+                if (web?.canGoBack() == true) web.goBack()
+                else if (top != null && top === nav.guest) { activity?.moveTaskToBack(true); nav.pop() }
+                else if (nav.stack.isNotEmpty()) nav.pop() else nav.tab = Tab.Stories
             }
             nav.sheet?.let { SheetHost(nav, it) }
         }

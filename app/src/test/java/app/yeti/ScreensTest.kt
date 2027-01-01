@@ -103,7 +103,7 @@ class ScreensTest {
         see("1984 plotter"); shot("8-search")
         assertTrue(hn.asked.any { it.startsWith("/a/search_by_date?query=plotter") })
         rule.onNodeWithText("Library").performClick(); see("undersea"); shot("9-library")
-        rule.onNodeWithText("Settings").performClick(); see("Text size"); shot("10-settings")
+        rule.onNodeWithText("Settings").performClick(); see("Text size"); shot("10-settings"); rule.onNodeWithText("Open Hacker News links in Yeti").performScrollTo(); shot("14-links")
         rule.onNodeWithText("Hyperlegible").performClick(); rule.onNodeWithText("Dusk").performClick()
         assertEquals(Face.Hyperlegible to Shade.Dusk, app.repo.prefs.value.let { it.face to it.shade })
         rule.onNodeWithContentDescription("The yeti, asleep").performScrollTo().performClick(); shot("11-yeti")
@@ -117,6 +117,38 @@ class ScreensTest {
         press("Back"); see("append-only")
         hn.down = true
         rule.onNode(hasText("Best") and hasClickAction()).performClick(); see("Try again"); shot("12-outage")
+    }
+
+    @Test fun foldsLastAndTheStepperFoldsTheThreadYouAreIn() {
+        launch()
+        rule.onNodeWithContentDescription("17 comments").performClick(); see("pen pressure")
+        press("Next"); see("1/5"); press("Fold this thread"); see("+5"); shot("5-folded")
+        press("Back"); see("append-only")
+        rule.onNodeWithContentDescription("17 comments").performClick(); see("+5")
+    }
+
+    @Test fun linksOpenWhereYouChose() {
+        launch()
+        tap("1984 plotter"); see("banana box")
+        app.repo.prefs.edit { it.copy(links = Links.Browser) }
+        press("Back"); see("append-only")
+        tap("1984 plotter"); rule.waitForIdle()
+        val sent = org.robolectric.Shadows.shadowOf(app).nextStartedActivity
+        assertEquals("https://plotterlab.example/night-sky", sent.dataString)
+        rule.onNodeWithContentDescription("17 comments").performClick(); see("pen pressure")
+        rule.onNodeWithContentDescription("Open article in browser").assertExists()
+        rule.onAllNodes(hasText("Article") and hasClickAction()).assertCountEquals(0)
+    }
+
+    @Test fun aLinkFromAnotherAppOpensAndBackReturnsThere() {
+        val link = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://news.ycombinator.com/item?id=9100")).setClass(app, MainActivity::class.java)
+        scenario = ActivityScenario.launch(link); see("pen pressure")
+        scenario.onActivity { a ->
+            assertTrue(a.packageManager.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://news.ycombinator.com/newest")), 0).isNotEmpty())
+            a.onBackPressedDispatcher.onBackPressed()
+            assertFalse("the app stays alive behind the one you came from", a.isFinishing)
+        }
+        see("append-only")
     }
 
     @Test fun replying() {

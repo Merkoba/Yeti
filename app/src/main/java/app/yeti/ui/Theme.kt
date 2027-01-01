@@ -115,6 +115,7 @@ object Icons {
     val down = icon("M6 9l6 6 6-6")
     val left = icon("M15 18l-6-6 6-6")
     val right = icon("M9 18l6-6-6-6")
+    val fold = icon("M7 4l5 5 5-5M7 20l5-5 5 5")
     val vote = icon("M12 19V5M5 12l7-7 7 7")
     val reply = icon("M9 17l-5-5 5-5M20 18v-2a4 4 0 0 0-4-4H4")
     val talk = icon("M7.9 20A9 9 0 1 0 4 16.1L2 22z")

@@ -54,10 +54,18 @@ class Nav(app: Application, private val saved: SavedStateHandle) : AndroidViewMo
     }
 
     fun push(s: Screen) { sheet = null; stack += s; remember() }
-    fun pop() { stack.removeLastOrNull()?.close(); remember() }
+    fun pop() { stack.removeLastOrNull()?.let { if (it === guest) guest = null; it.close() }; remember() }
 
-    fun openStory(story: Story, article: Boolean = repo.prefs.value.articleFirst, list: List<Story> = emptyList()) =
-        push(StoryScreen(this, viewModelScope, story.id, story, article && story.url != null, list))
+    fun openStory(story: Story, article: Boolean = repo.prefs.value.articleFirst, list: List<Story> = emptyList()) {
+        if (article && story.url != null && repo.prefs.value.links == Links.Browser) openArticleOutside(story)
+        else push(StoryScreen(this, viewModelScope, story.id, story, article && story.url != null, list))
+    }
+
+    fun openArticleOutside(story: Story) {
+        sheet = null
+        repo.scope.launch { repo.change(story) { it.copy(readAt = now()) } }
+        openOutside(story.url!!)
+    }
 
     fun openItem(id: Long) = push(StoryScreen(this, viewModelScope, id, null, false, emptyList()))
 
@@ -65,9 +73,34 @@ class Nav(app: Application, private val saved: SavedStateHandle) : AndroidViewMo
 
     /** Every tapped link lands here: HN threads and articles stay inside Yeti. */
     fun openLink(url: String) {
-        val id = hnItemId(url)
-        if (id != null) openItem(id) else push(LinkScreen(this, viewModelScope, url))
+        if (openHn(url)) return
+        if (repo.prefs.value.links == Links.Browser) openOutside(url) else push(LinkScreen(this, viewModelScope, url))
     }
+
+    /** Shows a Hacker News address in Yeti. Returns false for anything Yeti has no place for. */
+    fun openHn(url: String): Boolean {
+        when (val to = hnLink(url)) {
+            null -> return false
+            is HnLink.Item -> openItem(to.id)
+            is HnLink.Person -> postsBy(to.name)
+            is HnLink.Site -> searchFor("site:${to.host}")
+            is HnLink.Section -> {
+                home(Tab.Stories)
+                feed.open(FeedQuery(to.feed).let { q -> if (to.day != null) q.copy(day = to.day) else q })
+            }
+        }
+        return true
+    }
+
+    private fun home(to: Tab) { while (stack.isNotEmpty()) pop(); tab = to }
+
+    fun searchFor(text: String) { home(Tab.Search); search.query = text; search.run() }
+
+    /** The page another app sent us to. Back from it returns to that app. */
+    var guest: Screen? = null; private set
+
+    /** Called when the app leaves the screen, in case Android reclaims it. */
+    fun savePlaces() { (stack.lastOrNull { it is StoryScreen } as? StoryScreen)?.savePlace(); remember() }
 
     fun openOutside(url: String) {
         val p = paletteOf(repo.prefs.value.shade)
@@ -79,6 +112,14 @@ class Nav(app: Application, private val saved: SavedStateHandle) : AndroidViewMo
 
     fun share(text: String) =
         start(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+
+    /** Only the site's owner can claim its links automatically, so this opens the page where you can allow it. */
+    fun openLinkSettings() {
+        val app = getApplication<Application>()
+        val page = if (android.os.Build.VERSION.SDK_INT >= 31) android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS
+        else android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+        start(Intent(page, Uri.parse("package:${app.packageName}")))
+    }
 
     fun copy(text: String, done: String) {
         val app = getApplication<Application>()
@@ -93,21 +134,14 @@ class Nav(app: Application, private val saved: SavedStateHandle) : AndroidViewMo
     val scopeForPages: CoroutineScope get() = viewModelScope
 
     fun postsBy(name: String) {
-        while (stack.isNotEmpty()) pop()
-        tab = Tab.Search
-        search.query = "by:$name"
+        search.clear()
         search.set(comments = true)
-        search.run()
+        searchFor("by:$name")
     }
 
     fun submit() = withLogin { push(SubmitScreen(this, viewModelScope)) }
 
-    fun findDiscussions(url: String) {
-        while (stack.isNotEmpty()) pop()
-        tab = Tab.Search
-        search.query = url
-        search.run()
-    }
+    fun findDiscussions(url: String) = searchFor(url)
 
     fun start(intent: Intent) {
         runCatching { getApplication<Application>().startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -132,7 +166,7 @@ class Nav(app: Application, private val saved: SavedStateHandle) : AndroidViewMo
 
     fun onIntent(intent: Intent?) {
         when (intent?.action) {
-            Intent.ACTION_VIEW -> intent.dataString?.let(::hnItemId)?.let(::openItem)
+            Intent.ACTION_VIEW -> if (intent.dataString?.let(::openHn) == true) guest = stack.lastOrNull()
             Intent.ACTION_SEND -> {
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
                 val url = Regex("https?://\\S+").find(text)?.value
