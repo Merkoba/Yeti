@@ -135,7 +135,7 @@ The APK is written to `app/build/outputs/apk/release/`. It is signed with a debu
 
 Git ignores both. The originals are in the `yeti` folder of the private `madprops/keys` repository. Android only installs an update signed with the same key as the installed app.
 
-Every version is published as a [GitHub release](https://github.com/Merkoba/Yeti/releases) with its APK. The steps are in [AGENTS.md](AGENTS.md).
+GitHub builds and publishes every new version as a [release](https://github.com/Merkoba/Yeti/releases) with its APK. The steps are in [AGENTS.md](AGENTS.md), and the changes in [CHANGELOG.md](CHANGELOG.md).
 
 ## How it's made
 

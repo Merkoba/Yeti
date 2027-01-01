@@ -2,22 +2,15 @@
 
 ## Releasing a new version
 
-Whenever you build a release APK for a new version of Yeti, publish it as a GitHub release automatically, without asking first, then notify the user that you just did. Debug and test builds don't count.
+Every new version gets a GitHub release with its APK, without asking the user first. GitHub does it: when a push to `main` raises the version, `.github/workflows/release.yml` tests, builds, signs and publishes it.
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Run the tests and build the release APK (see the README).
-3. Check that the APK is signed with the Yeti key. `apksigner verify --print-certs` must show this SHA-256 digest:
-
-   ```
-   b21f90b3b6f32280c8305afee36d0d54dfff95f2d630ec59cd40c3484fd6cfa0
-   ```
-
+2. Add the version to the top of `CHANGELOG.md`, in plain language for the people who use the app. This becomes the release notes, and the release fails without it.
+3. Run the tests and build the release APK (see the README).
 4. Commit and push to `main`, and check that the push arrived.
-5. Create a release on that commit with the tag `v<versionName>` and the title `Yeti <versionName>`. In the notes, say what changed in plain language, for the people who use the app.
-6. Attach the APK as `yeti-<versionName>.apk`.
-7. Download the attached file and compare its checksum with your build. Then tell the user the version, what changed and the link. If any step failed, say so.
+5. Wait for the release `v<versionName>` and check that it has `yeti-<versionName>.apk`. Then tell the user the version, what changed and the link. If it failed, say so.
 
-Some sessions, such as Claude Code in the cloud, aren't allowed to create releases. Then do steps 1 to 4, send the user the APK named as in step 6, and give them a link to GitHub's new release page with the tag, title and notes filled in, so they only have to attach the file and publish. Say clearly that the release isn't out yet.
+The workflow signs with the repository secret `YETI_KEY`, which only the user can set. Its value is in `yeti/github-secret.txt` in `madprops/keys`: a base64 `tar.gz` of `yeti.keystore` and `keystore.properties`. Never print it. Without the secret, the workflow only shows a warning.
 
 Never replace the APK of a published version. If something is wrong with it, release a new version.
 

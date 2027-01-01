@@ -1,0 +1,81 @@
+name: Release
+
+# Publishes the version in app/build.gradle.kts, unless it's already out.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.repository == 'Merkoba/Yeti'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Is there something to release?
+        id: check
+        env:
+          YETI_KEY: ${{ secrets.YETI_KEY }}
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$YETI_KEY" ]; then
+            echo "::warning::The YETI_KEY secret is missing, so nothing was released. See AGENTS.md."
+          elif gh release view "v$version" > /dev/null 2>&1; then
+            echo "Yeti $version is already out."
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        if: steps.check.outputs.go
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Test
+        if: steps.check.outputs.go
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Build
+        if: steps.check.outputs.go
+        env:
+          YETI_KEY: ${{ secrets.YETI_KEY }}
+        run: |
+          trap 'rm -f yeti.keystore keystore.properties' EXIT
+          echo "$YETI_KEY" | base64 -d | tar xz
+          ./gradlew :app:assembleRelease
+          mv app/build/outputs/apk/release/app-release.apk "yeti-${{ steps.check.outputs.version }}.apk"
+
+      # Android refuses to update an app whose key changed, so never publish one with another key.
+      - name: Check the signature
+        if: steps.check.outputs.go
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs yeti-*.apk | tee certs.txt
+          grep -q b21f90b3b6f32280c8305afee36d0d54dfff95f2d630ec59cd40c3484fd6cfa0 certs.txt
+
+      - name: Publish
+        if: steps.check.outputs.go
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          grep -q . notes.md || { echo "::error::CHANGELOG.md has nothing about $VERSION."; exit 1; }
+          printf '\n**Install:** download `yeti-%s.apk` below and open it on your phone. It needs Android 8.0 or newer.\n' "$VERSION" >> notes.md
+          gh release create "v$VERSION" "yeti-$VERSION.apk" --target "$GITHUB_SHA" --title "Yeti $VERSION" --notes-file notes.md
+
+          mkdir published
+          gh release download "v$VERSION" --dir published
+          cmp "yeti-$VERSION.apk" "published/yeti-$VERSION.apk"
