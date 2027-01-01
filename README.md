@@ -136,6 +136,10 @@ Git ignores both. The originals are in the `yeti` folder of the private `madprop
 
 GitHub builds and publishes every new version as a [release](https://github.com/Merkoba/Yeti/releases) with its APK. The steps are in [AGENTS.md](AGENTS.md), and the changes in [CHANGELOG.md](CHANGELOG.md).
 
+### Emulator
+
+Don't test on an Android emulator or virtual machine. It isn't necessary and it is too slow, especially in cloud sessions, so skip it: build the APK and try it on a real phone instead. The tests above don't need an emulator, so still run them.
+
 ## How it's made
 
 Yeti is written in Kotlin with Jetpack Compose. It uses OkHttp for the network, jsoup to read HTML, and Coil for pictures. Stories come from the official Hacker News API, and searches and whole threads from Algolia's.
