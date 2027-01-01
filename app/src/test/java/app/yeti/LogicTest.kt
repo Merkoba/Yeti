@@ -165,9 +165,12 @@ class LogicTest {
 
     @Test fun updatingFromVersionOneKeepsYourStories() {
         val app = ApplicationProvider.getApplicationContext<Context>()
-        repo.store.update(Story(5, "Kept")) { it.copy(savedAt = 1) }
-        repo.store.writableDatabase.apply { execSQL("DROP TABLE fold"); version = 1 }
-        repo.store.close()
+        // Not through the repo, whose background cleanup could reopen the old store and upgrade it at the same time.
+        Store(app).use { old ->
+            old.update(Story(5, "Kept")) { it.copy(savedAt = 1) }
+            old.writableDatabase.apply { execSQL("DROP TABLE fold"); version = 1 }
+        }
+
         val again = Store(app)
         again.setFolds(5, listOf(8))
         assertEquals("Kept", again.saved().single().story.title); assertEquals(setOf(8L), again.folds(5))

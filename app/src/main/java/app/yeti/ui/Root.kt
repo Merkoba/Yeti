@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 
 /** Bottom sheets. */
 sealed interface Sheet {
-    data class Peek(val story: Story) : Sheet
+    data class Peek(val story: Story, val onHide: (() -> Unit)?) : Sheet
     data class OnStory(val story: Story) : Sheet
     data class OnComment(val talk: TalkState, val index: Int) : Sheet
     data class OnLink(val url: String) : Sheet
@@ -129,7 +129,7 @@ private fun SheetHost(nav: Nav, sheet: Sheet) {
     ModalBottomSheet({ nav.sheet = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = p.surface) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 14.dp)) {
             when (sheet) {
-                is Sheet.Peek -> PeekSheet(nav, sheet.story)
+                is Sheet.Peek -> PeekSheet(nav, sheet.story, sheet.onHide)
                 is Sheet.OnStory -> StorySheet(nav, sheet.story)
                 is Sheet.OnComment -> CommentSheet(nav, sheet.talk, sheet.index)
                 is Sheet.OnLink -> LinkActions(nav, sheet.url)
@@ -156,7 +156,7 @@ private fun LinkActions(nav: Nav, url: String) {
 
 /** The first look at a story without leaving the list. */
 @Composable
-private fun PeekSheet(nav: Nav, story: Story) {
+private fun PeekSheet(nav: Nav, story: Story, onHide: (() -> Unit)?) {
     val p = LocalPalette.current
     val talk by produceState<Result<Discussion>?>(null, story.id) {
         value = withContext(Dispatchers.IO) { runCatching { nav.repo.cachedDiscussion(story.id) ?: nav.repo.discussion(story.id) } }
@@ -184,6 +184,7 @@ private fun PeekSheet(nav: Nav, story: Story) {
     if (story.url != null) ActionRow(Icons.book, "Read the article", p.glow, nav.act { nav.openStory(story, article = true, list = nav.feed.page?.stories.orEmpty()) })
     val saved by produceState(false) { value = withContext(Dispatchers.IO) { (nav.repo.store.memory(story.id)?.savedAt ?: 0) > 0 } }
     ActionRow(if (saved) Icons.saved else Icons.save, if (saved) "Remove from saved" else "Save", onClick = nav.act { nav.toggleSaved(story) })
+    if (onHide != null) ActionRow(Icons.hide, "Hide", onClick = nav.act(onHide))
     ActionRow(Icons.copy, "Copy thread link", onClick = nav.act { nav.copy(threadUrl(story.id), "Thread link copied") })
     ActionRow(Icons.share, "Share thread", onClick = nav.act { nav.share(threadUrl(story.id)) })
 }

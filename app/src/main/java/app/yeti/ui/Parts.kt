@@ -2,9 +2,8 @@ package app.yeti.ui
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,11 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -78,39 +75,6 @@ fun Notice(title: String, body: String? = null, action: String? = null, modifier
     }
 }
 
-/** Drag a row sideways past the threshold to act on it. Right keeps, left puts away. */
-@Composable
-fun SwipeRow(rightIcon: ImageVector, leftIcon: ImageVector?, onRight: () -> Unit, onLeft: () -> Unit, content: @Composable () -> Unit) {
-    val p = LocalPalette.current
-    val haptic = LocalHapticFeedback.current
-    val threshold = with(LocalDensity.current) { 84.dp.toPx() }
-    var x by remember { mutableFloatStateOf(0f) }
-    val drag = rememberDraggableState { d ->
-        val next = (x + d * if (kotlin.math.abs(x) > threshold) .35f else 1f).coerceIn(if (leftIcon == null) 0f else -threshold * 1.8f, threshold * 1.8f)
-        if (kotlin.math.abs(next) >= threshold && kotlin.math.abs(x) < threshold) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-        x = next
-    }
-    Box(
-        Modifier.fillMaxWidth().draggable(drag, Orientation.Horizontal, onDragStopped = {
-            val end = x
-            settle(end) { x = it }
-            if (end >= threshold) onRight() else if (end <= -threshold) onLeft()
-        }),
-    ) {
-        if (x != 0f) {
-            val icon = if (x > 0) rightIcon else leftIcon!!
-            val armed = kotlin.math.abs(x) >= threshold
-            Box(Modifier.matchParentSize().background(p.surface).padding(horizontal = 28.dp), if (x > 0) Alignment.CenterStart else Alignment.CenterEnd) {
-                Icon(icon, null, Modifier.size(24.dp), tint = if (armed) p.glow else p.faint)
-            }
-        }
-        Box(Modifier.graphicsLayer { translationX = x }.background(p.ground)) { content() }
-    }
-}
-
-private suspend fun settle(from: Float, set: (Float) -> Unit) =
-    androidx.compose.animation.core.animate(from, 0f, animationSpec = androidx.compose.animation.core.tween(180)) { v, _ -> set(v) }
-
 @Composable
 fun ToastHost(nav: Nav, modifier: Modifier) {
     val p = LocalPalette.current
@@ -139,3 +103,20 @@ fun ActionRow(icon: ImageVector, label: String, tint: Color = LocalPalette.curre
 
 /** Rounds the touch highlight of small inline buttons. */
 fun Modifier.clip40() = clip(RoundedCornerShape(12.dp))
+
+/**
+ * Cancels the tap once a finger has moved. Compose only does that when something else claims the
+ * drag, so a sideways one would count as a tap. The final pass reaches the list before its rows,
+ * which means consuming here stops the tap but never the scroll.
+ */
+fun Modifier.tapsHoldStill() = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Final)
+            val finger = event.changes.firstOrNull { it.id == down.id } ?: break
+            if ((finger.position - down.position).getDistance() > viewConfiguration.touchSlop) event.changes.forEach { it.consume() }
+        } while (finger.pressed)
+    }
+}

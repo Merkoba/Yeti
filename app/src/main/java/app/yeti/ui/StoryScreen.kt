@@ -166,8 +166,8 @@ fun StoryPage(nav: Nav, s: StoryScreen) {
     LaunchedEffect(story != null) { if (story != null && !s.settled) { if (s.hasArticle) s.pager.scrollToPage(1); s.settled = true } }
     LaunchedEffect(s.pager.currentPage) { bars.shown = true }
     Box(Modifier.fillMaxSize().background(p.ground).nestedScroll(bars)) {
-        // Web pages need sideways swipes for themselves.
-        HorizontalPager(s.pager, Modifier.fillMaxSize(), userScrollEnabled = !(s.onArticle && s.article?.web == true), key = { if (s.pager.pageCount == 2 && it == 0) "article" else "talk" }) { page ->
+        // The tabs turn the page. Swiping stays off, because a slightly slanted scroll would turn it too.
+        HorizontalPager(s.pager, Modifier.fillMaxSize(), userScrollEnabled = false, key = { if (s.pager.pageCount == 2 && it == 0) "article" else "talk" }) { page ->
             if (s.pager.pageCount == 2 && page == 0) s.article?.let { a ->
                 ArticlePage(nav, a, story!!.title, barPadding()) {
                     EndCard("discussion", if (story.comments > 0) plural(story.comments, "comment") else "No comments yet") { scope.launch { s.pager.animateScrollToPage(1) } }

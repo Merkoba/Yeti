@@ -65,7 +65,7 @@ fun LibraryPage(nav: Nav) {
             item(key = "end") {
                 if (all != null && shown.isEmpty()) Notice(
                     if (filter.isNotBlank()) "No match" else if (history) "Nothing read yet" else "Nothing saved yet",
-                    if (history || filter.isNotBlank()) null else "Swipe a story to the right to keep it. Saved stories work offline.", mood = Mood.Asleep,
+                    if (history || filter.isNotBlank()) null else "Hold a story and tap Save. Saved stories work offline.", mood = Mood.Asleep,
                 ) else if (shown.isNotEmpty()) EndMark()
             }
         }

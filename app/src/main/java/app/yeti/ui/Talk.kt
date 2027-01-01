@@ -256,6 +256,9 @@ private fun TalkHeader(nav: Nav, s: TalkState, story: Story) {
             IconAction(Icons.vote, if (up) "Remove vote" else "Upvote", if (up) p.glow else p.soft) { nav.vote(story.id) }
             IconAction(Icons.reply, "Add a comment") { nav.reply(story.id, story.id, story.title, story.text.orEmpty()) }
             IconAction(if (s.skim) Icons.unskim else Icons.skim, if (s.skim) "Expand all" else "Top comments only", if (s.skim) p.glow else p.soft) { s.toggleSkim() }
+            val changes by nav.repo.changes.collectAsState()
+            val saved by produceState(false, changes) { value = withContext(Dispatchers.IO) { (nav.repo.store.memory(story.id)?.savedAt ?: 0) > 0 } }
+            IconAction(if (saved) Icons.saved else Icons.save, if (saved) "Remove from saved" else "Save", if (saved) p.glow else p.soft) { nav.toggleSaved(story) }
             Spacer(Modifier.weight(1f))
             s.talk?.let {
                 Row(Modifier.offset(x = 24.dp).clip40().clickable(onClickLabel = "Refresh", onClick = s::refresh).padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -298,6 +301,7 @@ private fun CommentRow(nav: Nav, s: TalkState, i: Int, modifier: Modifier) {
                     drawLine(p.line, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
                 }
             }
+            .tapsHoldStill()
             .pointerInput(c.id) {
                 detectTapGestures(
                     onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); nav.sheet = Sheet.OnComment(s, i) },

@@ -6,7 +6,7 @@ A dark, comfortable Hacker News reader for Android phones.
 
 The Y is for Y Combinator. The rest is for the yeti, who lives in the empty screens and is mostly harmless.
 
-A story is one thing with two pages: the article and its discussion. Swipe between them. There are no ads, no tracking and no background activity. Nothing refreshes unless you ask.
+A story is one thing with two pages: the article and its discussion, one tap apart. There are no ads, no tracking and no background activity. Nothing refreshes unless you ask.
 
 ![Stories, an article, a discussion and the hiring board, with sample content](docs/screens.png)
 
@@ -76,9 +76,7 @@ Log in to vote, comment and submit. You log in on Hacker News's own page, so Yet
 |---|---|
 | Tap a title | Open the article |
 | Tap a comment count | Open the discussion |
-| Hold a story | Preview its top comments |
-| Swipe a story right | Save |
-| Swipe a story left | Hide |
+| Hold a story | Preview its top comments, save or hide it |
 | Tap a comment | Fold or unfold it |
 | Tap the line beside a reply | Fold the comment that line belongs to |
 | Hold a comment | Vote, reply, copy, go to its parent |

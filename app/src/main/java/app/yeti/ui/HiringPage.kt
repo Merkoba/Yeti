@@ -138,7 +138,7 @@ private fun PostCard(nav: Nav, s: HiringState, post: Post) {
     val star = c.id in s.starred
     Column(
         Modifier.padding(horizontal = 14.dp, vertical = 5.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface)
-            .clickable(onClickLabel = if (open) "Close" else "Read") { s.open[c.id] = !open }.animateContentSize().padding(start = 16.dp, top = 6.dp, bottom = 14.dp, end = 6.dp),
+            .tapsHoldStill().clickable(onClickLabel = if (open) "Close" else "Read") { s.open[c.id] = !open }.animateContentSize().padding(start = 16.dp, top = 6.dp, bottom = 14.dp, end = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(post.heading, Modifier.weight(1f).padding(top = 6.dp), style = reading(1f, 600, leading = 1.3f), maxLines = if (open) 8 else 3, overflow = TextOverflow.Ellipsis)

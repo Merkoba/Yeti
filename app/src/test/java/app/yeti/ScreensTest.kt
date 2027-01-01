@@ -151,6 +151,40 @@ class ScreensTest {
         see("append-only")
     }
 
+    @Test fun nothingHappensWhenAScrollDriftsSideways() {
+        launch()
+        rule.onNodeWithText("The quiet elegance of append-only logs").performTouchInput { swipeRight() }
+        rule.onNodeWithText("The quiet elegance of append-only logs").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onNodeWithText("The quiet elegance of append-only logs").assertExists()
+        assertNull(app.repo.store.memory(9002))
+        tap("1984 plotter"); see("banana box")
+        rule.onNodeWithText("The machine arrived in a banana box", substring = true).performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onNode(hasText("Article") and hasClickAction()).assertIsSelected()
+        rule.onNode(hasText("Discussion") and hasClickAction()).performClick(); see("pen pressure")
+        rule.onNodeWithText("The part about pen pressure", substring = true).performTouchInput { swipeRight() }
+        rule.waitForIdle(); rule.onAllNodesWithText("+5").assertCountEquals(0)
+        // A slanted drag still scrolls.
+        val list = (rule.onAllNodes(hasScrollToIndexAction()).onLast())
+        val before = list.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value()
+        rule.onNodeWithText("The part about pen pressure", substring = true).performTouchInput { swipe(bottomLeft, topRight - androidx.compose.ui.geometry.Offset(0f, 400f), 300) }
+        rule.waitForIdle()
+        assertTrue(list.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value() > before)
+        rule.onAllNodesWithText("+5").assertCountEquals(0)
+    }
+
+    @Test fun savingAndHidingHaveButtons() {
+        launch()
+        rule.onNodeWithText("Fonts that survive a photocopier").performTouchInput { longClick() }
+        see("Read the article"); rule.onNodeWithText("Hide").performScrollTo().performClick(); see("Hidden")
+        rule.onAllNodesWithText("Fonts that survive a photocopier").assertCountEquals(0)
+        rule.onNodeWithText("Undo").performClick(); see("Fonts that survive")
+        rule.onNodeWithContentDescription("17 comments").performClick(); see("pen pressure")
+        press("Save"); see("Saved for offline too"); shot("3-discussion")
+        rule.waitUntil(5000) { rule.onAllNodesWithContentDescription("Remove from saved").fetchSemanticsNodes().isNotEmpty() }
+    }
+
     @Test fun replying() {
         hn.cookie = "user=ada&x"
         launch()
