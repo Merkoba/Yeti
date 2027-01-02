@@ -14,6 +14,12 @@ class FakeHn {
     var algoliaDown = false
     var down = false
     var searchDelay = 0L
+    /** Ids that have since been deleted, along with their replies. */
+    val gone = java.util.Collections.synchronizedSet(HashSet<Long>())
+    /** Answers everything with a login page, as hotel networks do. */
+    var portal = false
+    /** What article addresses answer with, instead of the sample article. */
+    var article: (() -> MockResponse)? = null
     val server = MockWebServer()
 
     init {
@@ -26,6 +32,8 @@ class FakeHn {
                     return MockResponse().setResponseCode(302).setHeader("Location", "/newest")
                 }
                 if (down) return MockResponse().setResponseCode(503)
+                if (portal) return MockResponse().setBody("<html>Welcome to our wifi</html>")
+                if (path.startsWith("/article")) article?.let { return it() }
                 val body = answer(path) ?: return MockResponse().setResponseCode(404)
                 return MockResponse().setHeader("Content-Type", if (path.startsWith("/a/") || path.startsWith("/f/")) "application/json" else "text/html; charset=utf-8").setBody(body)
                     .setHeadersDelay(if (path.startsWith("/a/search")) searchDelay else 0, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -36,7 +44,7 @@ class FakeHn {
 
     private fun moved(e: JsonElement): JsonElement = when (e) {
         is JsonObject -> JsonObject(e.mapValues { (k, v) -> if (k == "time" || k == "created_at_i") JsonPrimitive(v.jsonPrimitive.long + shift) else moved(v) })
-        is JsonArray -> JsonArray(e.map(::moved))
+        is JsonArray -> JsonArray(e.filter { (it as? JsonObject)?.get("id")?.jsonPrimitive?.long !in gone && (it as? JsonPrimitive)?.longOrNull !in gone }.map(::moved))
         else -> e
     }
 

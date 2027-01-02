@@ -82,7 +82,7 @@ class FeedState(private val nav: Nav, private val scope: CoroutineScope) {
         } catch (e: IOException) {
             error = plain(e)
             if (page != null) nav.say(plain(e))
-        } finally { loading = false }
+        } finally { if (currentCoroutineContext().isActive) loading = false } // Else a newer load owns it.
     }
 
     fun loadMore() {

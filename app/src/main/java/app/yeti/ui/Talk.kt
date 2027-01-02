@@ -163,7 +163,7 @@ class TalkState(private val nav: Nav, private val scope: CoroutineScope, private
         if (flashing) { flash = 0; flash = comments[i].id }
     }
 
-    fun jumpTo(i: Int) { ui?.launch { reveal(i, animate = true, flashing = true) } }
+    fun jumpTo(comment: Long) { val i = comments.indexOfFirst { it.id == comment }; if (i >= 0) ui?.launch { reveal(i, animate = true, flashing = true) } }
 
     /** Position on the map, 0..1 of the whole thread. */
     fun scrub(row: Int) { ui?.launch { list.scrollToItem(row + 1) } }
@@ -184,7 +184,10 @@ class TalkState(private val nav: Nav, private val scope: CoroutineScope, private
         toggle(ancestors(i).lastOrNull() ?: i)
     }
 
-    fun newWithin(i: Int): Int = (i + 1..i + comments[i].size).count { isNew(comments[it]) }
+    fun newWithin(c: Comment): Int {
+        val i = comments.indexOfFirst { it.id == c.id }
+        return if (i < 0) 0 else comments.subList(i + 1, i + 1 + comments[i].size).count(::isNew)
+    }
 
     fun toggleSkim() {
         val at = current()?.let { i -> ancestors(i).lastOrNull() ?: i }
@@ -212,10 +215,12 @@ fun TalkPage(nav: Nav, s: TalkState, next: Story?, onNext: () -> Unit, top: Padd
     Box(Modifier.fillMaxSize()) {
         val story = s.story
         val visible = s.visible
+        // The rows keep the list their indices belong to. A refresh can bring a shorter one.
+        val comments = s.comments
         Steady(s.list) {
             LazyColumn(Modifier.fillMaxSize(), s.list, contentPadding = PaddingValues(top = top.calculateTopPadding(), bottom = 96.dp)) {
                 item(key = "head") { if (story != null) TalkHeader(nav, s, story) else Spacer(Modifier.height(1.dp)) }
-                items(visible, key = { s.comments[it].id }) { i -> CommentRow(nav, s, i, Modifier.animateItem(fadeInSpec = tween(140), fadeOutSpec = null, placementSpec = tween(160))) }
+                items(visible, key = { comments[it].id }) { i -> CommentRow(nav, s, comments[i], i, Modifier.animateItem(fadeInSpec = tween(140), fadeOutSpec = null, placementSpec = tween(160))) }
                 item(key = "end") {
                     when {
                         s.talk == null && s.error != null -> Notice(s.error!!, null, "Try again", onAction = s::refresh)
@@ -276,10 +281,9 @@ private fun TalkHeader(nav: Nav, s: TalkState, story: Story) {
 private val RAIL = 13.dp
 
 @Composable
-private fun CommentRow(nav: Nav, s: TalkState, i: Int, modifier: Modifier) {
+private fun CommentRow(nav: Nav, s: TalkState, c: Comment, i: Int, modifier: Modifier) {
     val p = LocalPalette.current
     val haptic = LocalHapticFeedback.current
-    val c = s.comments[i]
     val folded = c.id in s.collapsed
     val indent = c.depth.coerceAtMost(9)
     val margin = LocalSettings.current.margin.dp
@@ -304,16 +308,16 @@ private fun CommentRow(nav: Nav, s: TalkState, i: Int, modifier: Modifier) {
                 }
             }
             .tapsHoldStill()
-            .pointerInput(c.id, folded) {
+            .pointerInput(c.id, i, folded) {
                 detectTapGestures(
-                    onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); nav.sheet = Sheet.OnComment(s, i) },
+                    onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); nav.sheet = Sheet.OnComment(s, c.id) },
                     // Reading taps do nothing. A folded comment has to open somehow, though.
                     onTap = if (folded) { _ -> s.toggle(i) } else null,
                 )
             }
             .semantics(mergeDescendants = false) {
                 if (folded) onClick("Unfold") { s.toggle(i); true }
-                onLongClick("More") { nav.sheet = Sheet.OnComment(s, i); true }
+                onLongClick("More") { nav.sheet = Sheet.OnComment(s, c.id); true }
             }
             .padding(start = margin + RAIL * indent, end = margin, top = if (c.depth == 0) 16.dp else 9.dp, bottom = if (folded) 14.dp else 9.dp),
     ) {
@@ -324,7 +328,7 @@ private fun CommentRow(nav: Nav, s: TalkState, i: Int, modifier: Modifier) {
             if (fresh) Box(Modifier.padding(start = 8.dp).size(6.dp).clip(CircleShape).background(p.violet).semantics { contentDescription = "New" })
             Spacer(Modifier.weight(1f))
             if (folded && c.size > 0) {
-                val inside = s.newWithin(i)
+                val inside = s.newWithin(c)
                 if (inside > 0) Text("$inside new  ", style = meta(13, p.violet, 600))
                 Text("+${c.size}", style = meta(13, p.glow, 500))
             }

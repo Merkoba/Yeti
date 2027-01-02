@@ -1,5 +1,6 @@
 package app.yeti.ui
 
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.*
@@ -44,7 +45,9 @@ class ReplyScreen(private val nav: Nav, parent: CoroutineScope, private val targ
     }
 
     /** Drafts are kept when you leave, so backing out by accident costs nothing. */
-    override fun close() { val t = text.text; nav.repo.scope.launch { nav.repo.store.setDraft(key, t) }; super.close() }
+    override fun close() { keep(); super.close() }
+
+    fun keep() { val t = text.text; nav.repo.scope.launch { nav.repo.store.setDraft(key, t) } }
 
     fun send() {
         if (sending || text.text.isBlank()) return
@@ -132,6 +135,11 @@ fun LoginPage(nav: Nav, s: LoginScreen) {
             WebView(c).apply {
                 settings.allowFileAccess = false
                 webViewClient = object : WebViewClient() {
+                    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                        if (nav.stack.lastOrNull() === s) { nav.pop(); nav.say("The login page stopped working. Try again") }
+                        return true
+                    }
+
                     override fun onPageFinished(view: WebView, url: String) {
                         android.webkit.CookieManager.getInstance().flush()
                         nav.repo.account.refresh()

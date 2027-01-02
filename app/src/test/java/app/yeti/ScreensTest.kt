@@ -8,6 +8,9 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.yeti.data.*
+import app.yeti.ui.Nav
+import app.yeti.ui.Sheet
+import app.yeti.ui.StoryScreen
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.*
 import org.junit.Assert.*
@@ -109,6 +112,57 @@ class ScreensTest {
         rule.onNode(hasSetTextAction()).performTextInput("plotter"); rule.onNode(hasSetTextAction()).performImeAction()
         rule.waitUntil(1400) { rule.onAllNodesWithContentDescription("Loading").fetchSemanticsNodes().isNotEmpty() }
         shot("15-loading"); see("Writing a compiler"); rule.onAllNodesWithText("Show HN: I taught a 1984 plotter", substring = true).onFirst().assertIsDisplayed()
+    }
+
+    private fun nav(): Nav { var n: Nav? = null; scenario.onActivity { n = androidx.lifecycle.ViewModelProvider(it)[Nav::class.java] }; return n!! }
+
+    @Test fun changingASearchWhileItRunsDoesNotClaimThereIsNothing() {
+        launch(); hn.searchDelay = 2000
+        rule.onNodeWithText("Search").performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("plotter"); rule.onNode(hasSetTextAction()).performImeAction(); rule.waitForIdle()
+        rule.onNodeWithText("Best match").performClick(); Thread.sleep(300); rule.waitForIdle()
+        rule.onAllNodesWithText("No results").assertCountEquals(0); assertTrue(nav().search.loading)
+        see("Writing a compiler"); assertFalse(nav().search.loading)
+    }
+
+    @Test fun aFailedArticleCanBeTriedAgainAndIsNotHeldAgainstTheSite() {
+        launch(); hn.article = { okhttp3.mockwebserver.MockResponse().setResponseCode(503) }
+        tap("1984 plotter"); see("Try again"); shot("17-article-failed")
+        hn.article = null; tap("Try again"); see("banana box")
+        assertEquals(emptySet<String>(), app.repo.prefs.value.webHosts)
+    }
+
+    @Test fun longPlainTextCanBeShown() {
+        launch(); hn.article = { okhttp3.mockwebserver.MockResponse().setHeader("Content-Type", "text/plain").setBody((1..8000).joinToString("\n") { "$it some of a long RFC" }) }
+        tap("1984 plotter"); see("1 some of a long RFC"); shot("18-plain")
+    }
+
+    @Test fun webPagesRestWhenYouLeaveTheApp() {
+        launch(); tap("1984 plotter"); see("banana box"); press("Original page")
+        val page = org.robolectric.Shadows.shadowOf(webPage())
+        scenario.onActivity { webPage(it).dispatchWindowVisibilityChanged(android.view.View.GONE) }; assertTrue(page.wasOnPauseCalled())
+        scenario.onActivity { webPage(it).dispatchWindowVisibilityChanged(android.view.View.VISIBLE) }; assertTrue(page.wasOnResumeCalled())
+    }
+
+    @Test fun aHalfWrittenReplyIsKeptWhenYouLeaveTheApp() {
+        hn.cookie = "user=ada&x"
+        launch(); val nav = nav()
+        scenario.onActivity { nav.reply(9100, 9001, "rolf_m", "hi") }; see("Quote it")
+        rule.onNode(hasSetTextAction()).performTextInput("Half a thought")
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        rule.waitUntil(5000) { app.repo.store.draft("reply-9100") == "Half a thought" }
+    }
+
+    @Test fun commentActionsFollowTheCommentThroughARefresh() {
+        launch()
+        rule.onNodeWithContentDescription("17 comments").performClick(); see("pen pressure")
+        val nav = nav(); val talk = (nav.stack.last() as StoryScreen).talk
+        val last = talk.comments.last()
+        scenario.onActivity { nav.sheet = Sheet.OnComment(talk, last.id) }; see("More from ${last.by}")
+        hn.gone += talk.comments.first().id
+        scenario.onActivity { talk.refresh() }
+        rule.waitUntil(5000) { rule.waitForIdle(); talk.comments.size < 17 }
+        see("More from ${last.by}")
     }
 
     @Test fun searchPeekLibraryAndSettings() {
@@ -223,13 +277,17 @@ class ScreensTest {
         rule.mainClock.autoAdvance = true
     }
 
-    private fun webPage(): app.yeti.ui.WebPage {
+    private fun webPage(activity: android.app.Activity): app.yeti.ui.WebPage {
         fun find(v: android.view.View): app.yeti.ui.WebPage? =
             v as? app.yeti.ui.WebPage ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
 
+        return find(activity.window.decorView)!!
+    }
+
+    private fun webPage(): app.yeti.ui.WebPage {
         var page: app.yeti.ui.WebPage? = null
         rule.waitForIdle()
-        scenario.onActivity { page = find(it.window.decorView) }
+        scenario.onActivity { page = webPage(it) }
         return page!!
     }
 

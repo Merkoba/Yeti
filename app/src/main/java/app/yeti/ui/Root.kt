@@ -35,7 +35,8 @@ import kotlinx.coroutines.withContext
 sealed interface Sheet {
     data class Peek(val story: Story, val onHide: (() -> Unit)?) : Sheet
     data class OnStory(val story: Story) : Sheet
-    data class OnComment(val talk: TalkState, val index: Int) : Sheet
+    /** Held by id, because a refresh that finishes meanwhile moves comments around. */
+    data class OnComment(val talk: TalkState, val id: Long) : Sheet
     data class OnLink(val url: String) : Sheet
     data class Select(val html: String) : Sheet
 }
@@ -133,7 +134,7 @@ private fun SheetHost(nav: Nav, sheet: Sheet) {
             when (sheet) {
                 is Sheet.Peek -> PeekSheet(nav, sheet.story, sheet.onHide)
                 is Sheet.OnStory -> StorySheet(nav, sheet.story)
-                is Sheet.OnComment -> CommentSheet(nav, sheet.talk, sheet.index)
+                is Sheet.OnComment -> CommentSheet(nav, sheet.talk, sheet.id)
                 is Sheet.OnLink -> LinkActions(nav, sheet.url)
                 is Sheet.Select -> Steady(scroll) {
                     SelectionContainer {
@@ -212,7 +213,8 @@ private fun StorySheet(nav: Nav, story: Story) {
 }
 
 @Composable
-private fun CommentSheet(nav: Nav, s: TalkState, i: Int) {
+private fun CommentSheet(nav: Nav, s: TalkState, id: Long) {
+    val i = s.comments.indexOfFirst { it.id == id }
     val c = s.comments.getOrNull(i) ?: return
     val votes by nav.repo.votes.collectAsState()
     val p = LocalPalette.current
@@ -226,7 +228,7 @@ private fun CommentSheet(nav: Nav, s: TalkState, i: Int) {
     ActionRow(Icons.quote, "Select text") { nav.sheet = Sheet.Select(c.html) }
     if (c.size > 0 && c.id !in s.collapsed) ActionRow(Icons.fold, if (c.depth == 0) "Fold this thread" else "Fold this and its replies", onClick = nav.act { s.toggle(i) })
     if (up.isNotEmpty()) {
-        ActionRow(Icons.up, "Go to parent", onClick = nav.act { s.jumpTo(up.first()); nav.say("Went to the parent", "Go back") { s.jumpTo(i) } })
+        ActionRow(Icons.up, "Go to parent", onClick = nav.act { s.jumpTo(c.parent); nav.say("Went to the parent", "Go back") { s.jumpTo(id) } })
         ActionRow(Icons.skim, "Fold this whole thread", onClick = nav.act { s.toggle(up.last()) })
     }
     if (c.by != null) ActionRow(Icons.person, "More from ${c.by}", onClick = nav.act { nav.postsBy(c.by) })

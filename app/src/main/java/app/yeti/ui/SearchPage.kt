@@ -73,11 +73,11 @@ class SearchState(private val nav: Nav, private val scope: CoroutineScope) {
             } else {
                 val got = repo.api.searchStories(words, tag("story"), newest, since, page)
                 more = got.size >= 20
-                stories = (stories + got.filter { site == null || it.host?.endsWith(site) == true }).distinctBy { it.id }
+                stories = (stories + got.filter { site == null || it.isFrom(site) }).distinctBy { it.id }
             }
             memories = withContext(Dispatchers.IO) { repo.store.memories(stories.map { it.id }) }
-        } catch (e: IOException) { more = false; if (empty) error = plain(e) else nav.say(plain(e)) }
-        finally { loading = false }
+        } catch (e: IOException) { if (page > 0) page-- else more = false; if (empty) error = plain(e) else nav.say(plain(e)) }
+        finally { if (currentCoroutineContext().isActive) loading = false } // Else a newer search owns it.
     }
 }
 

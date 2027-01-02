@@ -65,6 +65,26 @@ class LogicTest {
         assertThrows(HttpError::class.java) { runBlocking { repo.api.stories(listOf(9001, 9002)) } }
     }
 
+    @Test fun aWifiLoginPageIsAnErrorAndNotACrash() {
+        hn.portal = true
+        listOf<suspend () -> Any>({ repo.api.ids(Feed.Top) }, { repo.api.stories(listOf(9001)) }, { repo.api.rising(now()) }, { repo.api.discussion(9001) }).forEach { ask ->
+            assertThrows(java.io.IOException::class.java) { runBlocking { ask() } }
+        }
+    }
+
+    @Test fun plainTextStopsAtALimit() = runBlocking {
+        hn.article = { okhttp3.mockwebserver.MockResponse().setHeader("Content-Type", "text/plain").setChunkedBody("x".repeat(9_000_000), 65_536) }
+        assertEquals(200_000, (repo.reader.fetch("https://rfc.example/1.txt").blocks.single() as Block.Code).text.length)
+    }
+
+    @Test fun sitesMatchWholeNamesAndTheirPaths() {
+        fun from(url: String, site: String) = Story(1, "", url).isFrom(site)
+        assertTrue(from("https://www.lwn.net/a", "lwn.net")); assertTrue(from("https://blog.lwn.net", "lwn.net"))
+        assertFalse("not the end of another name", from("https://netflix.com/a", "x.com"))
+        assertTrue(from("https://github.com/Merkoba/yeti?tab=readme", "github.com/merkoba")); assertTrue(from("https://github.com/merkoba", "github.com/merkoba/"))
+        assertFalse(from("https://github.com/merkobas/x", "github.com/merkoba")); assertFalse(from("https://github.com", "github.com/merkoba"))
+    }
+
     @Test fun offlineCopiesSurviveAndPruningSparesSavedStories() = runBlocking {
         val a = repo.discussion(9001); repo.discussion(9200)
         repo.store.update(a.story) { it.copy(savedAt = now()) }
@@ -155,7 +175,7 @@ class LogicTest {
         assertEquals(HnLink.Section(Feed.Archive, java.time.LocalDate.of(2020, 2, 29)), hnLink("$hn/front?day=2020-02-29"))
         assertEquals(HnLink.Person("pg"), hnLink("$hn/user?id=pg"))
         assertEquals(HnLink.Site("lwn.net"), hnLink("$hn/from?site=lwn.net"))
-        listOf("$hn/login", "$hn/user", "https://example.com/news").forEach { assertNull(it, hnLink(it)) }
+        listOf("$hn/login", "$hn/user", "$hn/user?id=%zz", "https://example.com/news", "https://web.archive.org/web/2020/$hn/item?id=7").forEach { assertNull(it, hnLink(it)) }
     }
 
     @Test fun foldsAreKeptPerStory() {
@@ -179,7 +199,9 @@ class LogicTest {
     @Test fun hackerNewsLinksAreRecognised() {
         assertEquals(42L, hnItemId("https://news.ycombinator.com/item?id=42#43"))
         assertEquals(42L, hnItemId("see http://news.ycombinator.com/item?p=2&id=42"))
+        assertEquals(42L, hnItemId("news.ycombinator.com/item?id=42"))
         assertNull(hnItemId("https://news.ycombinator.com/user?id=42"))
+        assertNull(hnItemId("https://x.example/?to=https://news.ycombinator.com/item?id=42"))
         assertEquals("example.com", hostOf("https://www.Example.com/a|b?q=1 2"))
     }
 }

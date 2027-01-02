@@ -65,7 +65,7 @@ class HiringState(private val nav: Nav, private val scope: CoroutineScope) {
                 posts = parsed; base = since; fetchedAt = d.fetchedAt
             } catch (e: IOException) {
                 error = plain(e)
-            } finally { loading = false }
+            } finally { if (isActive) loading = false } // Else a newer load owns it.
         }
     }
 

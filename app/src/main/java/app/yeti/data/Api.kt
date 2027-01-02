@@ -3,6 +3,7 @@ package app.yeti.data
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.*
@@ -37,9 +38,12 @@ class Api(
     private suspend fun get(url: String): JsonElement = withContext(Dispatchers.IO) {
         http.fetch(Request.Builder().url(url).build()).use {
             if (!it.isSuccessful) throw HttpError(it.code)
-            json.parseToJsonElement(it.body!!.string())
+            // Hotel and airport networks like to answer everything with a page of their own.
+            try { json.parseToJsonElement(it.body!!.string()) } catch (_: SerializationException) { throw unexpected() }
         }
     }
+
+    private fun unexpected() = IOException("That reply didn't come from Hacker News. Your network may want you to sign in")
 
     private suspend fun item(id: Long): JsonObject? = gate.withPermit { get("$firebase/item/$id.json") as? JsonObject }
 
@@ -50,7 +54,7 @@ class Api(
             Feed.New -> "newstories"; Feed.Best -> "beststories"
             Feed.Ask -> "askstories"; Feed.Show -> "showstories"; Feed.Jobs -> "jobstories"; else -> "topstories"
         }
-        return get("$firebase/$name.json").jsonArray.mapNotNull { it.jsonPrimitive.longOrNull }
+        return (get("$firebase/$name.json") as? JsonArray ?: throw unexpected()).mapNotNull { it.jsonPrimitive.longOrNull }
     }
 
     /** One story failing to load shouldn't blank the page, but all of them failing is an error. */
@@ -131,7 +135,7 @@ class Api(
     }
 
     private suspend fun hits(url: HttpUrl): List<JsonObject> =
-        get(url.toString()).jsonObject["hits"]!!.jsonArray.map { it.jsonObject }
+        ((get(url.toString()) as? JsonObject)?.get("hits") as? JsonArray ?: throw unexpected()).map { it.jsonObject }
 
     private fun hitStory(h: JsonObject): Story? {
         return Story(

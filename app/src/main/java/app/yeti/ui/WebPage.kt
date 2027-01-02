@@ -40,7 +40,7 @@ class WebPage(context: Context, url: String, openItem: (Long) -> Unit, onProgres
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val to = request.url.toString()
-                hnItemId(to)?.let { openItem(it); return true } // Other HN pages may be here on purpose, such as a profile.
+                if (request.isForMainFrame) hnItemId(to)?.let { openItem(it); return true } // Other HN pages may be here on purpose, such as a profile.
                 // Pages may not launch other apps on their own.
                 return request.url.scheme !in setOf("http", "https")
             }
@@ -52,6 +52,12 @@ class WebPage(context: Context, url: String, openItem: (Long) -> Unit, onProgres
             }
         }
         loadUrl(url)
+    }
+
+    /** Left alone, a page keeps playing and running scripts after you leave it or the app. */
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == VISIBLE) onResume() else onPause()
     }
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {

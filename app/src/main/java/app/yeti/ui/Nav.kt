@@ -100,7 +100,7 @@ class Nav(app: Application, private val saved: SavedStateHandle) : AndroidViewMo
     var guest: Screen? = null; private set
 
     /** Called when the app leaves the screen, in case Android reclaims it. */
-    fun savePlaces() { (stack.lastOrNull { it is StoryScreen } as? StoryScreen)?.savePlace(); remember() }
+    fun savePlaces() { (stack.lastOrNull { it is StoryScreen } as? StoryScreen)?.savePlace(); stack.forEach { (it as? ReplyScreen)?.keep() }; remember() }
 
     fun openOutside(url: String) {
         val p = paletteOf(repo.prefs.value.shade)

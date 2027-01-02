@@ -82,9 +82,20 @@ private val hostPattern = Regex("""^\s*https?://(?:[^/@?#]*@)?([^/:?#\s]+)""", R
 
 fun hostOf(url: String): String? = hostPattern.find(url)?.groupValues?.get(1)?.lowercase()?.removePrefix("www.")
 
-/** The item id if [text] is a Hacker News item link. */
+/** Whether this story links to [site]: a host such as "lwn.net", or one with a path such as "github.com/merkoba". */
+fun Story.isFrom(site: String): Boolean {
+    val want = site.lowercase().removePrefix("www.").trim('/')
+    val at = host ?: return false
+    val path = want.substringAfter('/', "")
+    val domain = want.substringBefore('/')
+    if (at != domain && !at.endsWith(".$domain")) return false
+    val here = url!!.trim().substringAfter("://").substringAfter('/', "").substringBefore('?').substringBefore('#').lowercase()
+    return path.isEmpty() || here == path || here.startsWith("$path/")
+}
+
+/** The item id if [text] is or contains a Hacker News item link. An archived copy of one, with the address inside its own, isn't. */
 fun hnItemId(text: String): Long? =
-    Regex("""news\.ycombinator\.com/(?:item|reply)\?(?:[^\s]*&)?id=(\d+)""").find(text)?.groupValues?.get(1)?.toLongOrNull()
+    Regex("""(?:^|[\s("'<])(?:https?://)?news\.ycombinator\.com/(?:item|reply)\?(?:[^\s]*&)?id=(\d+)""").find(text)?.groupValues?.get(1)?.toLongOrNull()
 
 /** A Hacker News address, as the place in Yeti that shows the same thing. */
 sealed interface HnLink {
@@ -98,7 +109,7 @@ fun hnLink(url: String): HnLink? {
     hnItemId(url)?.let { return HnLink.Item(it) }
     if (hostOf(url) != "news.ycombinator.com") return null
     val path = url.substringAfter("ycombinator.com", "").substringBefore('?').substringBefore('#').trim('/')
-    fun arg(k: String) = Regex("[?&]$k=([^&#\\s]+)").find(url)?.groupValues?.get(1)?.let { java.net.URLDecoder.decode(it, "UTF-8") }
+    fun arg(k: String) = Regex("[?&]$k=([^&#\\s]+)").find(url)?.groupValues?.get(1)?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
     return when (path) {
         "", "news" -> HnLink.Section(Feed.Top)
         "newest" -> HnLink.Section(Feed.New)

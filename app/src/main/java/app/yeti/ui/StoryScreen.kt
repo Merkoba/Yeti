@@ -36,6 +36,8 @@ import java.io.IOException
 class ArticleState(private val nav: Nav, private val scope: CoroutineScope, val url: String, private val story: Story?) {
     var article by mutableStateOf<Article?>(null); private set
     var error by mutableStateOf<String?>(null); private set
+    /** The last failure may pass, such as a lost connection, so it says nothing about the site. */
+    var canRetry by mutableStateOf(false); private set
     var web by mutableStateOf(nav.repo.prefs.value.let { it.links == Links.Web || hostOf(url) in it.webHosts } || skipsReader(url)); private set
     var webProgress by mutableIntStateOf(0)
     var webGone by mutableStateOf(false); private set
@@ -61,7 +63,8 @@ class ArticleState(private val nav: Nav, private val scope: CoroutineScope, val 
                 val at = story?.let { withContext(Dispatchers.IO) { nav.repo.store.memory(it.id) } }?.articlePos ?: 0
                 article = a
                 if (at > 0) { yield(); list.scrollToItem(at.coerceAtMost(a.blocks.size)) }
-            } catch (e: IOException) { error = plain(e) } catch (e: IllegalArgumentException) { error = "That link looks broken" }
+            } catch (e: IOException) { canRetry = e !is NotReadable || e.passing; error = plain(e) }
+            catch (e: IllegalArgumentException) { canRetry = false; error = "That link looks broken" }
         }
     }
 
@@ -290,6 +293,10 @@ private fun ArticlePage(nav: Nav, s: ArticleState, title: String?, top: PaddingV
                 }
             }
         }
+        s.error != null && s.canRetry -> Notice(
+            s.error!!, null, "Try again", Modifier.padding(top).verticalScroll(rememberScrollState()),
+            second = "Open the page" to { s.showWeb(true) }, onAction = s::load,
+        )
         s.error != null -> Notice(
             s.error!!, "You can still read the original page.", "Open the page", Modifier.padding(top).verticalScroll(rememberScrollState()),
             second = "In browser" to { nav.openOutside(s.url) }, onAction = s::toggleWeb,

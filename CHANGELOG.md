@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7
+
+- Refreshing a discussion no longer closes the app when comments have been removed from it.
+- Stories and pictures on old sites without https open again, which many in the Archive are.
+- A half-written reply is kept even if Android closes Yeti while you're in another app.
+- When an article fails to load you can try again, and Yeti no longer opens that site as a web page from then on.
+- Changing a search while it loads no longer shows "No results" for a moment.
+- `site:` only finds that site, so `x.com` no longer brings up netflix.com. It also takes paths, such as `github.com/merkoba`.
+- Web pages stop playing and running when you leave them or the app.
+- Archived copies of Hacker News pages open as the archive, not as the live discussion.
+- Broken links and Wi-Fi login pages no longer close the app.
+
 ## 1.6
 
 - Tapping a comment no longer folds it. Hold a comment to fold it, or use the button beside the thread arrows. Tapping a folded comment still opens it.

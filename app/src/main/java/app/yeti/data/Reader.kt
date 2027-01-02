@@ -35,7 +35,8 @@ data class Article(
     val minutes: Int get() = (words / 230).coerceAtLeast(1)
 }
 
-class NotReadable(message: String) : IOException(message)
+/** [passing] means trying again later may work. */
+class NotReadable(message: String, val passing: Boolean = false) : IOException(message)
 
 class Reader(private val http: OkHttpClient) {
     suspend fun fetch(url: String): Article = withContext(Dispatchers.IO) {
@@ -43,19 +44,20 @@ class Reader(private val http: OkHttpClient) {
             .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36")
             .header("Accept", "text/html,application/xhtml+xml,text/plain;q=0.8").build()
         http.fetch(request).use { r ->
-            if (!r.isSuccessful) throw NotReadable("The site answered with an error (${r.code}).")
+            if (!r.isSuccessful) throw NotReadable("The site answered with an error (${r.code}).", passing = r.code == 429 || r.code >= 500)
             val body = r.body!!
             val type = body.contentType()
             val kind = "${type?.type}/${type?.subtype}"
             if (body.contentLength() > MAX_BYTES) throw NotReadable("This page is too big for reader view.")
+            // Most replies don't say how long they are, so the limit has to hold while reading too.
+            fun bytes(): ByteArray {
+                val source = body.source()
+                source.request(MAX_BYTES)
+                return source.buffer.let { it.readByteArray(minOf(it.size, MAX_BYTES)) }
+            }
             when {
-                kind == "text/plain" -> Article(url, "", "", listOf(Block.Code(body.string().take(200_000))), 0)
-                "html" in kind || type == null -> {
-                    val source = body.source()
-                    source.request(MAX_BYTES)
-                    val bytes = source.buffer.let { it.readByteArray(minOf(it.size, MAX_BYTES)) }
-                    extract(Jsoup.parse(bytes.inputStream(), type?.charset()?.name(), r.request.url.toString()), url)
-                }
+                kind == "text/plain" -> Article(url, "", "", listOf(Block.Code(String(bytes(), type?.charset() ?: Charsets.UTF_8).take(200_000))), 0)
+                "html" in kind || type == null -> extract(Jsoup.parse(bytes().inputStream(), type?.charset()?.name(), r.request.url.toString()), url)
                 kind == "application/pdf" -> throw NotReadable("This is a PDF.")
                 else -> throw NotReadable("This isn't a text page.")
             }
